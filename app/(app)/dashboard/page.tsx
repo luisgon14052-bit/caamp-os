@@ -1,30 +1,35 @@
-import { FeatureCard } from "@/components/dashboard/feature-card"
-import { dashboardModules } from "@/lib/navigation"
+"use client";
 
-export default function DashboardPage() {
+import { useEffect, useState } from "react";
+import { supabase } from "@/lib/supabase";
+
+export default function Dashboard() {
+  const [status, setStatus] = useState("Conectando...");
+
+  useEffect(() => {
+    async function test() {
+      console.log("🚀 Iniciando prueba...");
+
+      const result = await supabase
+        .from("coaches")
+        .select("*");
+
+      console.log("Resultado completo:", result);
+
+      if (result.error) {
+        setStatus("❌ " + result.error.message);
+      } else {
+        setStatus(`✅ Conectado. ${result.data.length} coaches encontrados`);
+      }
+    }
+
+    test();
+  }, []);
+
   return (
-    <div className="mx-auto max-w-7xl">
-      <div className="mb-8">
-        <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-          Dashboard
-        </h2>
-        <p className="mt-1 text-muted-foreground">
-          Everything you need to run your studio, in one place.
-        </p>
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {dashboardModules.map((module) => (
-          <FeatureCard
-            key={module.href}
-            title={module.title}
-            description={module.description}
-            href={module.href}
-            icon={module.icon}
-            emoji={module.emoji}
-          />
-        ))}
-      </div>
+    <div className="p-10">
+      <h1 className="text-4xl font-bold">Dashboard</h1>
+      <p>{status}</p>
     </div>
-  )
+  );
 }
