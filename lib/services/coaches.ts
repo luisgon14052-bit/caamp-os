@@ -1,9 +1,11 @@
+
 import { supabase } from "@/lib/supabase";
 
 export async function getCoaches() {
   const { data, error } = await supabase
     .from("coaches")
     .select("*")
+    .eq("active", true)
     .order("name");
 
   if (error) throw error;
@@ -28,6 +30,20 @@ export async function createCoach(
   if (error) throw error;
 
   return data;
+}
+
+export async function updateCoachPhoto(
+  id: string,
+  photoUrl: string
+) {
+  const { error } = await supabase
+    .from("coaches")
+    .update({
+      photo_url: photoUrl,
+    })
+    .eq("id", id);
+
+  if (error) throw error;
 }
 
 export async function deleteCoach(id: string) {

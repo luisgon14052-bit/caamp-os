@@ -1,9 +1,14 @@
-import { AppShell } from "@/components/layout/app-shell"
+import { AppShell } from "@/components/layout/app-shell";
+import { ScheduleProvider } from "@/lib/context/schedule-context";
 
 export default function AppLayout({
   children,
 }: {
-  children: React.ReactNode
+  children: React.ReactNode;
 }) {
-  return <AppShell>{children}</AppShell>
+  return (
+    <ScheduleProvider>
+      <AppShell>{children}</AppShell>
+    </ScheduleProvider>
+  );
 }

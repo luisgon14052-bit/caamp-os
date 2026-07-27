@@ -1,11 +1,12 @@
 "use client";
-
+import { uploadCoachPhoto } from "@/lib/services/storage";
 import { useEffect, useState } from "react";
 import { Plus, Users } from "lucide-react";
 import {
   getCoaches,
   createCoach,
   deleteCoach,
+  updateCoachPhoto,
 } from "@/lib/services/coaches";
 
 type Coach = {
@@ -13,7 +14,7 @@ type Coach = {
   name: string;
   photo_url: string | null;
   color: string | null;
-  active: boolean;
+  active: boolean | null;
 };
 
 export default function CoachesPage() {
@@ -81,12 +82,44 @@ export default function CoachesPage() {
               className="bg-zinc-900 rounded-2xl p-5 flex items-center justify-between"
             >
               <div className="flex items-center gap-4">
-                <div
-                  className="w-12 h-12 rounded-full"
-                  style={{
-                    background: coach.color || "#555",
-                  }}
-                />
+                <label className="cursor-pointer">
+  <input
+    type="file"
+    accept="image/*"
+    className="hidden"
+    onChange={async (e) => {
+      const file = e.target.files?.[0];
+
+      if (!file) return;
+
+      try {
+        const photoUrl = await uploadCoachPhoto(
+          file,
+          coach.id
+        );
+
+        await updateCoachPhoto(
+          coach.id,
+          photoUrl
+        );
+
+        await loadCoaches();
+      } catch (err) {
+        console.error(err);
+        alert("No se pudo subir la foto.");
+      }
+    }}
+  />
+
+  <img
+    src={
+      coach.photo_url ??
+      "https://placehold.co/120x120/27272a/ffffff?text=%F0%9F%91%A4"
+    }
+    alt={coach.name}
+    className="w-14 h-14 rounded-full object-cover border border-zinc-700 hover:opacity-80 transition"
+  />
+</label>
 
                 <div>
                   <h2 className="font-semibold text-lg">

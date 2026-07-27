@@ -1,76 +1,87 @@
-"use client"
+"use client";
 
-import { Plus } from "lucide-react"
+import { Pencil, Trash2, Users, Clock } from "lucide-react";
+import { AddClassButton } from "./add-class-button";
 
-import { ScheduleSlotCard } from "@/components/schedule/schedule-slot-card"
-import { Button } from "@/components/ui/button"
-import { formatDayHeading } from "@/lib/schedule/dates"
-import type {
-  CoachOption,
-  ScheduleSlot,
-  WorkoutOption,
-} from "@/lib/schedule/types"
-
-type DayColumnProps = {
-  dayOfWeek: number
-  dayLabel: string
-  weekStart: Date
-  slots: ScheduleSlot[]
-  coaches: CoachOption[]
-  workouts: WorkoutOption[]
-  onSlotChange: (slotId: string, updates: Partial<ScheduleSlot>) => void
-  onSlotRemove: (slotId: string) => void
-  onAddSlot: (dayOfWeek: number) => void
-}
+type Props = {
+  day: string;
+  items: any[];
+  onAdd: () => void;
+  onEdit: (item: any) => void;
+};
 
 export function DayColumn({
-  dayOfWeek,
-  dayLabel,
-  weekStart,
-  slots,
-  coaches,
-  workouts,
-  onSlotChange,
-  onSlotRemove,
-  onAddSlot,
-}: DayColumnProps) {
+  day,
+  items,
+  onAdd,
+  onEdit,
+}: Props) {
   return (
-    <section className="flex min-w-[280px] flex-1 flex-col rounded-3xl border border-border/50 bg-muted/10 p-3 sm:min-w-[300px]">
-      <header className="mb-3 px-1">
-        <p className="text-sm font-semibold tracking-tight">{dayLabel}</p>
-        <p className="text-xs text-muted-foreground">
-          {formatDayHeading(weekStart, dayOfWeek)}
-        </p>
-      </header>
+    <div className="rounded-3xl border border-zinc-800 bg-zinc-900/70 p-6 backdrop-blur">
+      <div className="mb-6 flex items-center justify-between">
+        <h2 className="text-xl font-semibold tracking-tight uppercase">
+          {day}
+        </h2>
 
-      <div className="flex flex-1 flex-col gap-3">
-        {slots.length === 0 ? (
-          <div className="flex flex-1 items-center justify-center rounded-2xl border border-dashed border-border/60 bg-background/20 px-4 py-10 text-center">
-            <p className="text-sm text-muted-foreground">No classes scheduled</p>
+        <AddClassButton onClick={onAdd} />
+      </div>
+
+      <div className="space-y-4">
+        {items.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-zinc-800 py-10 text-center text-sm text-zinc-500">
+            Sin clases
           </div>
         ) : (
-          slots.map((slot) => (
-            <ScheduleSlotCard
-              key={slot.id}
-              slot={slot}
-              coaches={coaches}
-              workouts={workouts}
-              onChange={onSlotChange}
-              onRemove={onSlotRemove}
-            />
+          items.map((item) => (
+            <div
+              key={item.id}
+              className="group relative overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950 transition-all duration-300 hover:border-zinc-600 hover:shadow-xl"
+            >
+              <div
+                className="absolute left-0 top-0 h-full w-1.5"
+                style={{
+                  background: item.classes?.color ?? "#52525B",
+                }}
+              />
+
+              <button
+                onClick={() => onEdit(item)}
+                className="w-full p-5 text-left"
+              >
+                <div className="flex items-start justify-between">
+
+                  <div>
+
+                    <h3 className="text-lg font-semibold">
+                      {item.classes?.name}
+                    </h3>
+
+                    <div className="mt-3 flex items-center gap-2 text-sm text-zinc-400">
+                      <Clock size={15} />
+                      {item.start_time.slice(0, 5)}
+                    </div>
+
+                    <div className="mt-2 text-sm text-zinc-300">
+                      {item.coaches?.name}
+                    </div>
+
+                    <div className="mt-3 flex items-center gap-2 text-xs text-zinc-500">
+                      <Users size={14} />
+                      {item.capacity} lugares
+                    </div>
+
+                  </div>
+
+                  <div className="opacity-0 transition group-hover:opacity-100">
+                    <Pencil size={18} />
+                  </div>
+
+                </div>
+              </button>
+            </div>
           ))
         )}
       </div>
-
-      <Button
-        type="button"
-        variant="outline"
-        className="mt-3 w-full border-dashed bg-background/30"
-        onClick={() => onAddSlot(dayOfWeek)}
-      >
-        <Plus className="size-4" />
-        Add class
-      </Button>
-    </section>
-  )
+    </div>
+  );
 }
