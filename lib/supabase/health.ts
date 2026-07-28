@@ -1,11 +1,12 @@
 import { createServerSupabaseClient } from "@/lib/supabase/server"
 
 const CANDIDATE_TABLES = [
-  "schedule_weeks",
-  "schedule_slots",
+  "weekly_schedules",
+  "schedule_items",
   "coaches",
-  "workouts",
   "classes",
+  "media",
+  "memories",
 ] as const
 
 export async function getSupabaseConnectionError(): Promise<string | null> {
