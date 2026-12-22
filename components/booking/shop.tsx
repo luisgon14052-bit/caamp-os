@@ -151,11 +151,11 @@ export function Checkout({ plan, onClose, onPaid }: CheckoutProps) {
 }
 
 /** Cuenta desde cero hasta las clases compradas. */
-export function CountUp({ to }: { to: number }) {
+export function CountUp({ to, delay = 750 }: { to: number; delay?: number }) {
   const [value, setValue] = useState(0);
   useEffect(() => {
     let frame = 0;
-    const start = performance.now() + 750;
+    const start = performance.now() + delay;
     const step = (now: number) => {
       const progress = Math.min(1, Math.max(0, (now - start) / 900));
       setValue(Math.round(to * (1 - Math.pow(1 - progress, 3))));
@@ -163,6 +163,6 @@ export function CountUp({ to }: { to: number }) {
     };
     frame = requestAnimationFrame(step);
     return () => cancelAnimationFrame(frame);
-  }, [to]);
+  }, [to, delay]);
   return <>{value}</>;
 }

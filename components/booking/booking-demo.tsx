@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, CalendarDays, Check, ShoppingBag, Ticket } from "lucide-react";
+import { ArrowLeft, CalendarDays, Check, ShoppingBag, Ticket, User } from "lucide-react";
 
 import {
   COACH_SPOT,
@@ -17,13 +17,14 @@ import {
 } from "@/lib/booking-demo";
 import { buy, duration, money, pickPlan, planOf, plural, type OwnedPlan, type Plan } from "@/lib/booking-plans";
 import { toISODate } from "@/lib/dates";
+import { PassSheet, Profile, totalClasses, type CheckIn } from "./profile";
 import { Checkout, CountUp, Shop } from "./shop";
 import s from "./booking-demo.module.css";
 
 const STORE = "caamp-demo-app";
 type Bookings = Record<string, { spot: number; plan: string }>;
-type Saved = { bookings: Bookings; owned: OwnedPlan[] };
-type Tab = "classes" | "mine" | "shop";
+type Saved = { bookings: Bookings; owned: OwnedPlan[]; checkIns: CheckIn[] };
+type Tab = "classes" | "mine" | "shop" | "profile";
 const CENTER = { x: 195, y: 700 };
 type Point = { x: number; y: number };
 
@@ -57,7 +58,9 @@ export function BookingDemo() {
   const [failed, setFailed] = useState(false);
   const [dayIndex, setDayIndex] = useState(0);
   const [tab, setTab] = useState<Tab>("classes");
-  const [{ bookings, owned }, setSaved] = useState<Saved>({ bookings: {}, owned: [] });
+  const [{ bookings, owned, checkIns }, setSaved] = useState<Saved>({ bookings: {}, owned: [], checkIns: [] });
+  const [pass, setPass] = useState(false);
+  const [arrived, setArrived] = useState<{ total: number; closing: boolean } | null>(null);
   const [checkout, setCheckout] = useState<Plan | null>(null);
   const [paid, setPaid] = useState<{ plan: Plan; renews: boolean; closing: boolean } | null>(null);
   const [pending, setPending] = useState<{ item: DemoClass; spot: number } | null>(null);
@@ -72,7 +75,7 @@ export function BookingDemo() {
         const first = next.findIndex((day) => day.classes.some((item) => item.start > now));
         try {
           const saved = JSON.parse(localStorage.getItem(STORE) ?? "null");
-          if (saved?.bookings && saved.owned) setSaved(saved);
+          if (saved?.bookings && saved.owned) setSaved({ checkIns: [], ...saved });
         } catch {}
         setDayIndex(Math.max(0, first));
         setDays(next);
@@ -83,12 +86,16 @@ export function BookingDemo() {
       });
   }, []);
 
-  const save = useCallback((next: Saved) => {
-    setSaved(next);
-    try {
-      localStorage.setItem(STORE, JSON.stringify(next));
-    } catch {}
-  }, []);
+  const save = useCallback(
+    (change: Partial<Saved>) => {
+      const next = { bookings, owned, checkIns, ...change };
+      setSaved(next);
+      try {
+        localStorage.setItem(STORE, JSON.stringify(next));
+      } catch {}
+    },
+    [bookings, owned, checkIns]
+  );
 
   function openClass(item: DemoClass, element: HTMLElement) {
     const box = phone.current!.getBoundingClientRect();
@@ -142,7 +149,9 @@ export function BookingDemo() {
   }
 
   function reset() {
-    save({ bookings: {}, owned: [] });
+    save({ bookings: {}, owned: [], checkIns: [] });
+    setPass(false);
+    setArrived(null);
     setWaiting([]);
     setCheckout(null);
     setPaid(null);
@@ -154,6 +163,8 @@ export function BookingDemo() {
 
   const all = days?.flatMap((day) => day.classes) ?? [];
   const mine = all.filter((item) => bookings[item.key]);
+  const coaches = [...new Map(all.flatMap((item) => item.coaches).map((coach) => [coach.id, coach])).values()];
+  const upcoming = mine[0] ?? null;
   const day = days?.[dayIndex];
   const credits = owned.some((p) => p.left === null) ? "Ilimitado" : owned.length ? plural(owned.reduce((sum, p) => sum + (p.left ?? 0), 0)) : null;
   const sameDay = (item: DemoClass) => mine.filter((other) => toISODate(other.start) === toISODate(item.start)).length;
@@ -173,7 +184,7 @@ export function BookingDemo() {
 
       <div className={s.device}>
         <div className={s.phone} ref={phone}>
-          <div className={s.home} data-behind={Boolean(open && !open.closing)} inert={Boolean(open || done || checkout || paid)}>
+          <div className={s.home} data-behind={Boolean(open && !open.closing)} inert={Boolean(open || done || checkout || paid || pass || arrived)}>
             <header className={s.top}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/caamp-logo.png" alt="CAAMP" />
@@ -250,6 +261,16 @@ export function BookingDemo() {
                 onChoose={setCheckout}
                 onStopRenewal={(uid) => save({ bookings, owned: owned.map((p) => (p.uid === uid ? { ...p, renews: false } : p)) })}
               />
+            ) : tab === "profile" ? (
+              <Profile
+                coaches={coaches}
+                upcoming={mine}
+                owned={owned}
+                checkIns={checkIns}
+                onPass={() => setPass(true)}
+                onBookings={() => goTo("mine")}
+                onShop={() => goTo("shop")}
+              />
             ) : (
               <div className={s.scroll}>
                 <h2 className={s.heading}>Mis reservas</h2>
@@ -274,11 +295,14 @@ export function BookingDemo() {
                 <CalendarDays size={22} /> Clases
               </button>
               <button type="button" aria-current={tab === "mine"} onClick={() => goTo("mine")}>
-                <Ticket size={22} /> Mis reservas
+                <Ticket size={22} /> Reservas
                 {mine.length ? <b key={mine.length}>{mine.length}</b> : null}
               </button>
               <button type="button" aria-current={tab === "shop"} onClick={() => goTo("shop")}>
                 <ShoppingBag size={22} /> Comprar
+              </button>
+              <button type="button" aria-current={tab === "profile"} onClick={() => goTo("profile")}>
+                <User size={22} /> Perfil
               </button>
             </nav>
           </div>
@@ -316,6 +340,55 @@ export function BookingDemo() {
                 setTimeout(() => setCheckout(null), 700);
               }}
             />
+          ) : null}
+
+          {pass ? (
+            <PassSheet
+              next={upcoming}
+              when={upcoming ? `${dayLabel(upcoming.start).toLowerCase()} ${clock(upcoming.start)}, lugar ${bookings[upcoming.key].spot}` : ""}
+              onClose={() => setPass(false)}
+              onCheckIn={() => {
+                const checkIn = {
+                  date: toISODate(new Date()),
+                  spot: upcoming ? bookings[upcoming.key].spot : 4,
+                  coachId: upcoming?.coaches[0]?.id ?? null,
+                };
+                const rest = { ...bookings };
+                if (upcoming) delete rest[upcoming.key];
+                setArrived({ total: totalClasses(checkIns) + 1, closing: false });
+                setTimeout(() => {
+                  save({ bookings: rest, checkIns: [...checkIns, checkIn] });
+                  setPass(false);
+                }, 700);
+              }}
+            />
+          ) : null}
+
+          {arrived ? (
+            <div
+              className={s.done}
+              data-closing={arrived.closing}
+              role="dialog"
+              aria-label="Entrada registrada"
+              style={{ "--x": "50%", "--y": "62%" } as React.CSSProperties}
+            >
+              <p className={s.bigCount}>{arrived.total}</p>
+              <h2>clases en<br />CAAMP.</h2>
+              <p className={s.welcome}>Ya estás dentro. A entrenar.</p>
+              <div className={s.doneActions}>
+                <button
+                  type="button"
+                  className={s.dark}
+                  onClick={() => {
+                    setTab("profile");
+                    setArrived({ ...arrived, closing: true });
+                    setTimeout(() => setArrived(null), 420);
+                  }}
+                >
+                  Ver mi avance
+                </button>
+              </div>
+            </div>
           ) : null}
 
           {paid ? (
