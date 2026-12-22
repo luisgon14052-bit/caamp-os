@@ -1,12 +1,12 @@
 import { ROWS, type DemoClass } from "@/lib/booking-demo";
 
 /** Personas inventadas para la demo. */
-const NAMES = [
+export const NAMES = [
   "Ana Torres", "Diego Salas", "Fernanda Ruiz", "Marco Peña", "Lucía Vega", "Iván Castro", "Paola Díaz", "Raúl Méndez",
   "Carla Núñez", "Tomás Ibarra", "Elena Soto", "Hugo Rivas", "Daniela Cruz", "Óscar Luna", "Regina Mora", "Pablo Ortiz",
   "Valeria Gil", "Andrés Rojas", "Mónica León", "Julio Parra", "Inés Duarte", "Bruno Lara", "Natalia Ríos", "Emilio Cano",
 ];
-const CARE = [
+export const CARE = [
   { health: ["Espalda"], note: "Hernia lumbar, sin peso muerto pesado." },
   { health: ["Hombro"], note: "Le molesta al subir los brazos." },
   { health: ["Embarazo o posparto"], note: "Segundo trimestre, con permiso de su médico." },
