@@ -1,41 +1,33 @@
 "use client";
 
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useMemo, useState } from "react";
+import { addDays, getMonday } from "@/lib/dates";
 
 type ScheduleContextType = {
-  scheduleId: string;
-  setScheduleId: (id: string) => void;
+  weekStart: Date;
+  moveWeek: (weeks: number) => void;
+  goToToday: () => void;
 };
 
 const ScheduleContext = createContext<ScheduleContextType | null>(null);
 
-export function ScheduleProvider({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  const [scheduleId, setScheduleId] = useState(
-    "147fd889-3259-44e6-b52d-c52be3586eca"
+export function ScheduleProvider({ children }: { children: React.ReactNode }) {
+  const [weekStart, setWeekStart] = useState(() => getMonday());
+
+  const value = useMemo(
+    () => ({
+      weekStart,
+      moveWeek: (weeks: number) => setWeekStart((current) => addDays(current, weeks * 7)),
+      goToToday: () => setWeekStart(getMonday()),
+    }),
+    [weekStart]
   );
 
-  return (
-    <ScheduleContext.Provider
-      value={{
-        scheduleId,
-        setScheduleId,
-      }}
-    >
-      {children}
-    </ScheduleContext.Provider>
-  );
+  return <ScheduleContext.Provider value={value}>{children}</ScheduleContext.Provider>;
 }
 
 export function useSchedule() {
   const context = useContext(ScheduleContext);
-
-  if (!context) {
-    throw new Error("useSchedule must be used inside ScheduleProvider");
-  }
-
+  if (!context) throw new Error("useSchedule must be used inside ScheduleProvider");
   return context;
 }

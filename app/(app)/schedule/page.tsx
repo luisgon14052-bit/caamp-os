@@ -1,80 +1,153 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { WeekHeader } from "@/components/schedule/week-header";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Copy } from "lucide-react";
+import { toast } from "sonner";
+
 import { DayColumn } from "@/components/schedule/day-column";
 import { ScheduleDialog } from "@/components/schedule/schedule-dialog";
-import { getScheduleItems } from "@/lib/services/schedule";
+import { WeekHeader } from "@/components/schedule/week-header";
+import { primaryClass } from "@/components/ui/modal";
+import { useSchedule } from "@/lib/context/schedule-context";
+import { DAYS, addDays, toISODate } from "@/lib/dates";
+import { getClasses, type StudioClass } from "@/lib/services/classes";
+import { getAllCoaches, type Coach } from "@/lib/services/coaches";
+import { getScheduleItems, type ScheduleItem } from "@/lib/services/schedule";
+import { copyPreviousWeek, getWeek, setPublished } from "@/lib/services/weeklySchedules";
 
-const DAYS = [
-  "Lunes",
-  "Martes",
-  "Miércoles",
-  "Jueves",
-  "Viernes",
-  "Sábado",
-  "Domingo",
-];
+type WeekData = { week: string; id: string | null; published: boolean; items: ScheduleItem[] };
 
 export default function SchedulePage() {
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [selectedDay, setSelectedDay] = useState("");
-  const [selectedItem, setSelectedItem] = useState<any>(null);
-  const [items, setItems] = useState<any[]>([]);
+  const { weekStart } = useSchedule();
+  const week = toISODate(weekStart);
+  const wanted = useRef(week);
 
-  async function loadSchedule() {
+  const [data, setData] = useState<WeekData | null>(null);
+  const [coaches, setCoaches] = useState<Coach[]>([]);
+  const [classes, setClasses] = useState<StudioClass[]>([]);
+  const [dialog, setDialog] = useState<{ day: string; item: ScheduleItem | null } | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    wanted.current = week;
     try {
-      const data = await getScheduleItems();
-      setItems(data ?? []);
+      const schedule = await getWeek(week);
+      const items = schedule ? await getScheduleItems(schedule.id) : [];
+      // Si ya cambiaron de semana, esta respuesta ya no sirve.
+      if (wanted.current !== week) return;
+      setData({ week, id: schedule?.id ?? null, published: Boolean(schedule?.published), items });
     } catch (error) {
       console.error(error);
+      toast.error("No se pudo cargar la semana. Revisa tu internet.");
     }
-  }
+  }, [week]);
 
   useEffect(() => {
-    loadSchedule();
-  }, []);
+    load();
+  }, [load]);
+
   useEffect(() => {
-  if (!dialogOpen) {
-    loadSchedule();
+    Promise.all([getAllCoaches(), getClasses()])
+      .then(([coachList, classList]) => {
+        setCoaches(coachList);
+        setClasses(classList);
+      })
+      .catch((error) => {
+        console.error(error);
+        toast.error("No se pudieron cargar coaches y clases.");
+      });
+  }, []);
+
+  const current = data?.week === week ? data : null;
+
+  async function run(action: () => Promise<string>) {
+    setBusy(true);
+    try {
+      toast.success(await action());
+      await load();
+    } catch (error) {
+      console.error(error);
+      toast.error("No se pudo completar. Intenta de nuevo.");
+    }
+    setBusy(false);
   }
-}, [dialogOpen]);
-console.log("Render SchedulePage");
+
   return (
     <>
-      <div className="p-10 space-y-8">
-        <WeekHeader />
+      <WeekHeader
+        published={current?.published ?? false}
+        empty={!current?.items.length}
+        busy={busy || !current}
+        onPublish={(published) => {
+          if (!current?.id) return;
+          if (!published && !confirm("¿Quitar esta semana de la TV?")) return;
+          const id = current.id;
+          run(async () => {
+            await setPublished(id, published);
+            return published ? "Semana publicada en la TV" : "Semana guardada como borrador";
+          });
+        }}
+      />
 
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-          {DAYS.map((day) => (
-            <DayColumn
-              key={day}
-              day={day}
-              items={items.filter((item) => item.day === day)}
-              onAdd={() => {
-                setSelectedItem(null);
-                setSelectedDay(day);
-                setDialogOpen(true);
-              }}
-              onEdit={(item) => {
-  console.log("EDIT", item);
+      {!current ? (
+        <p className="text-zinc-400">Cargando...</p>
+      ) : (
+        <>
+          {current.items.length === 0 ? (
+            <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-zinc-700 p-5">
+              <div>
+                <p className="text-lg font-medium">Esta semana está vacía</p>
+                <p className="text-zinc-400">Copia el último horario y cambia solo lo que sea diferente.</p>
+              </div>
+              <button
+                type="button"
+                disabled={busy}
+                className={primaryClass}
+                onClick={() =>
+                  run(async () => {
+                    const copied = await copyPreviousWeek(week);
+                    return copied ? `${copied} clases copiadas` : "No hay un horario anterior para copiar";
+                  })
+                }
+              >
+                <Copy size={18} />
+                Copiar semana anterior
+              </button>
+            </div>
+          ) : null}
 
-  setSelectedItem(item);
-  setSelectedDay(item.day);
-  setDialogOpen(true);
-}}
-            />
-          ))}
-        </div>
-      </div>
+          <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+            {DAYS.map((day, index) => {
+              const date = addDays(weekStart, index);
+              return (
+                <DayColumn
+                  key={day}
+                  day={day}
+                  date={date}
+                  isToday={toISODate(date) === toISODate(new Date())}
+                  items={current.items.filter((item) => item.day === day)}
+                  coaches={coaches}
+                  classes={classes}
+                  onAdd={() => setDialog({ day, item: null })}
+                  onEdit={(item) => setDialog({ day, item })}
+                />
+              );
+            })}
+          </div>
+        </>
+      )}
 
-      <ScheduleDialog
-  open={dialogOpen}
-  onOpenChange={setDialogOpen}
-  day={selectedDay}
-  item={selectedItem}
-  onSaved={loadSchedule}
-/>
+      {dialog ? (
+        <ScheduleDialog
+          week={week}
+          day={dialog.day}
+          item={dialog.item}
+          coaches={coaches}
+          classes={classes}
+          onClose={() => setDialog(null)}
+          onSaved={load}
+        />
+      ) : null}
     </>
   );
 }

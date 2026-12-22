@@ -41,7 +41,7 @@ export default function RootLayout({
 }>) {
   return (
     <html
-  lang="en"
+  lang="es"
   className={`${ttHoves.variable} dark h-full antialiased`}
   style={{ fontFamily: "var(--font-tt-hoves)" }}
 >
@@ -51,9 +51,8 @@ export default function RootLayout({
   <Toaster
   theme="dark"
   richColors
-  expand
-  visibleToasts={5}
-  position="top-right"
+  visibleToasts={2}
+  position="bottom-center"
 />
 </body>
     </html>

@@ -1,87 +1,63 @@
 "use client";
 
-import { Pencil, Trash2, Users, Clock } from "lucide-react";
 import { AddClassButton } from "./add-class-button";
+import { CoachFaces } from "@/components/coaches/coach-faces";
+import { formatTime } from "@/lib/dates";
+import type { StudioClass } from "@/lib/services/classes";
+import type { Coach } from "@/lib/services/coaches";
+import type { ScheduleItem } from "@/lib/services/schedule";
 
 type Props = {
   day: string;
-  items: any[];
+  date: Date;
+  isToday: boolean;
+  items: ScheduleItem[];
+  coaches: Coach[];
+  classes: StudioClass[];
   onAdd: () => void;
-  onEdit: (item: any) => void;
+  onEdit: (item: ScheduleItem) => void;
 };
 
-export function DayColumn({
-  day,
-  items,
-  onAdd,
-  onEdit,
-}: Props) {
+export function DayColumn({ day, date, isToday, items, coaches, classes, onAdd, onEdit }: Props) {
   return (
-    <div className="rounded-3xl border border-zinc-800 bg-zinc-900/70 p-6 backdrop-blur">
-      <div className="mb-6 flex items-center justify-between">
-        <h2 className="text-xl font-semibold tracking-tight uppercase">
-          {day}
+    <section
+      className={`rounded-2xl border bg-zinc-900/70 p-4 ${isToday ? "border-zinc-400" : "border-zinc-800"}`}
+    >
+      <div className="mb-4 flex items-center justify-between">
+        <h2 className="text-lg font-semibold">
+          {day} <span className="font-normal text-zinc-400">{date.getDate()}</span>
         </h2>
-
-        <AddClassButton onClick={onAdd} />
+        <AddClassButton day={day} onClick={onAdd} />
       </div>
 
-      <div className="space-y-4">
-        {items.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-zinc-800 py-10 text-center text-sm text-zinc-500">
-            Sin clases
-          </div>
-        ) : (
-          items.map((item) => (
-            <div
-              key={item.id}
-              className="group relative overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950 transition-all duration-300 hover:border-zinc-600 hover:shadow-xl"
-            >
-              <div
-                className="absolute left-0 top-0 h-full w-1.5"
-                style={{
-                  background: item.classes?.color ?? "#52525B",
-                }}
-              />
+      {items.length === 0 ? <p className="py-3 text-sm text-zinc-400">Sin clases</p> : null}
 
+      <ul className="space-y-2">
+        {items.map((item) => {
+          const pair = [item.coach_id, item.coach2_id].map((id) => coaches.find((coach) => coach.id === id));
+          return (
+            <li key={item.id}>
               <button
+                type="button"
                 onClick={() => onEdit(item)}
-                className="w-full p-5 text-left"
+                className="flex w-full items-center gap-3 rounded-xl border border-zinc-800 bg-zinc-950 p-3 text-left transition hover:border-zinc-500"
               >
-                <div className="flex items-start justify-between">
-
-                  <div>
-
-                    <h3 className="text-lg font-semibold">
-                      {item.classes?.name}
-                    </h3>
-
-                    <div className="mt-3 flex items-center gap-2 text-sm text-zinc-400">
-                      <Clock size={15} />
-                      {item.start_time.slice(0, 5)}
-                    </div>
-
-                    <div className="mt-2 text-sm text-zinc-300">
-                      {item.coaches?.name}
-                    </div>
-
-                    <div className="mt-3 flex items-center gap-2 text-xs text-zinc-500">
-                      <Users size={14} />
-                      {item.capacity} lugares
-                    </div>
-
-                  </div>
-
-                  <div className="opacity-0 transition group-hover:opacity-100">
-                    <Pencil size={18} />
-                  </div>
-
-                </div>
+                <CoachFaces coaches={pair} size={40} />
+                <span className="min-w-0 flex-1">
+                  <span className="block font-medium">{formatTime(item.start_time)}</span>
+                  <span className="block truncate text-sm text-zinc-300">
+                    {classes.find((c) => c.id === item.class_id)?.name ?? "Clase"}
+                  </span>
+                  <span className="block truncate text-sm text-zinc-400">
+                    {pair.filter(Boolean).map((coach) => coach!.name).join(" + ") || "Sin coach"}
+                  </span>
+                  {item.notes ? <span className="block truncate text-sm text-[#00C853]">{item.notes}</span> : null}
+                </span>
               </button>
-            </div>
-          ))
-        )}
-      </div>
-    </div>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }

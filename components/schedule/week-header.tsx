@@ -1,107 +1,71 @@
 "use client";
 
-import {
-  ChevronLeft,
-  ChevronRight,
-  Copy,
-  Upload,
-} from "lucide-react";
+import { ChevronLeft, ChevronRight, Tv } from "lucide-react";
 
-import { toast } from "sonner";
-
-import {
-  publishSchedule,
-  createWeeklySchedule,
-  getScheduleItemsBySchedule,
-  duplicateScheduleItems,
-} from "@/lib/services/weeklySchedules";
-
+import { primaryClass, secondaryClass } from "@/components/ui/modal";
 import { useSchedule } from "@/lib/context/schedule-context";
+import { formatWeek, getMonday } from "@/lib/dates";
 
-export function WeekHeader() {
-  const { scheduleId } = useSchedule();
+type Props = {
+  published: boolean;
+  empty: boolean;
+  busy: boolean;
+  onPublish: (published: boolean) => void;
+};
 
-  async function handlePublish() {
-    try {
-      await publishSchedule(scheduleId);
-
-      toast.success("Horario publicado", {
-        description: "El horario ya está disponible en CAAMP TV.",
-      });
-    } catch (error) {
-      console.error(error);
-
-      toast.error("No se pudo publicar el horario.");
-    }
-  }
-
-  async function handleDuplicate() {
-    try {
-      const items = await getScheduleItemsBySchedule(scheduleId);
-
-      const nextWeek = new Date();
-      nextWeek.setDate(nextWeek.getDate() + 7);
-
-      const weekStart = nextWeek.toISOString().split("T")[0];
-
-      const newSchedule = await createWeeklySchedule(weekStart);
-
-      await duplicateScheduleItems(
-        newSchedule.id,
-        items ?? []
-      );
-
-      toast.success("Semana duplicada", {
-        description: `${items?.length ?? 0} clases copiadas.`,
-      });
-    } catch (error) {
-      console.error(error);
-
-      toast.error("No se pudo duplicar la semana.");
-    }
-  }
+export function WeekHeader({ published, empty, busy, onPublish }: Props) {
+  const { weekStart, moveWeek, goToToday } = useSchedule();
+  const isCurrent = weekStart.getTime() === getMonday().getTime();
 
   return (
-    <div className="flex items-center justify-between">
-      <div>
-        <h1
-          className="text-4xl font-bold"
-          style={{ fontFamily: "var(--font-tt-hoves)" }}
-        >
-          Schedule
-        </h1>
+    <div className="mb-8 space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-semibold sm:text-4xl">Horarios</h1>
+          <p className="mt-2 text-lg text-zinc-300">
+            {formatWeek(weekStart)}
+            {isCurrent ? <span className="text-zinc-400"> (esta semana)</span> : null}
+          </p>
+        </div>
 
-        <p className="mt-2 text-zinc-400">
-          Semana del 14 al 20 de julio
-        </p>
+        <div className="flex gap-2">
+          <button type="button" aria-label="Semana anterior" onClick={() => moveWeek(-1)} className={secondaryClass}>
+            <ChevronLeft size={20} />
+          </button>
+          {isCurrent ? null : (
+            <button type="button" onClick={goToToday} className={secondaryClass}>Hoy</button>
+          )}
+          <button type="button" aria-label="Semana siguiente" onClick={() => moveWeek(1)} className={secondaryClass}>
+            <ChevronRight size={20} />
+          </button>
+        </div>
       </div>
 
-      <div className="flex items-center gap-3">
-        <button className="flex items-center gap-2 rounded-xl border border-zinc-700 px-4 py-2">
-          <ChevronLeft size={18} />
-          Semana anterior
-        </button>
-
-        <button className="flex items-center gap-2 rounded-xl border border-zinc-700 px-4 py-2">
-          Semana siguiente
-          <ChevronRight size={18} />
-        </button>
-
-        <button
-          onClick={handleDuplicate}
-          className="flex items-center gap-2 rounded-xl border border-zinc-700 px-4 py-2 transition hover:bg-zinc-800"
-        >
-          <Copy size={18} />
-          Duplicate Week
-        </button>
-
-        <button
-          onClick={handlePublish}
-          className="flex items-center gap-2 rounded-xl bg-white px-4 py-2 text-black transition hover:bg-zinc-200"
-        >
-          <Upload size={18} />
-          Publicar
-        </button>
+      <div
+        className={`flex flex-wrap items-center justify-between gap-4 rounded-2xl border p-4 sm:px-5 ${
+          published ? "border-[#00C853]/50 bg-[#00C853]/10" : "border-zinc-700 bg-zinc-900"
+        }`}
+      >
+        <div className="flex items-center gap-3">
+          <Tv size={22} className={published ? "text-[#00C853]" : "text-zinc-400"} />
+          <div>
+            <p className="font-medium">{published ? "Publicada" : "Borrador"}</p>
+            <p className="text-sm text-zinc-400">
+              {published
+                ? "Lo que cambies aquí llega solo a la TV en menos de un minuto."
+                : "La TV no muestra esta semana hasta que la publiques."}
+            </p>
+          </div>
+        </div>
+        {published ? (
+          <button type="button" disabled={busy} onClick={() => onPublish(false)} className={secondaryClass}>
+            Quitar de la TV
+          </button>
+        ) : (
+          <button type="button" disabled={busy || empty} onClick={() => onPublish(true)} className={primaryClass}>
+            Publicar semana
+          </button>
+        )}
       </div>
     </div>
   );

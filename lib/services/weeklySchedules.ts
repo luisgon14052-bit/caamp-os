@@ -1,105 +1,89 @@
 import { supabase } from "@/lib/supabase";
 
-export async function publishSchedule(scheduleId: string) {
-  await supabase
+export async function getWeek(weekStart: string) {
+  const { data, error } = await supabase
     .from("weekly_schedules")
-    .update({ published: false })
-    .gt("week_start", "1900-01-01");
+    .select("*")
+    .eq("week_start", weekStart)
+    .order("id")
+    .limit(1);
 
+  if (error) throw error;
+  return data[0] ?? null;
+}
+
+export async function ensureWeek(weekStart: string) {
+  const existing = await getWeek(weekStart);
+  if (existing) return existing;
+
+  const { data, error } = await supabase
+    .from("weekly_schedules")
+    .insert({ week_start: weekStart, published: false })
+    .select()
+    .single();
+
+  if (error) throw error;
+  return data;
+}
+
+/** Puede haber varias semanas publicadas: la TV elige la que toca por fecha. */
+export async function setPublished(scheduleId: string, published: boolean) {
   const { error } = await supabase
     .from("weekly_schedules")
-    .update({ published: true })
+    .update({ published })
     .eq("id", scheduleId);
 
   if (error) throw error;
 }
 
-export async function createWeeklySchedule(weekStart: string) {
-  const { data, error } = await supabase
-    .from("weekly_schedules")
-    .insert({
-      week_start: weekStart,
-      published: false,
-    })
-    .select()
-    .single();
-
-  if (error) throw error;
-
-  return data;
-}
-
-export async function getWeeklySchedule(scheduleId: string) {
+export async function getPublishedWeeks() {
   const { data, error } = await supabase
     .from("weekly_schedules")
     .select("*")
-    .eq("id", scheduleId)
-    .single();
+    .eq("published", true)
+    .order("week_start", { ascending: false });
 
   if (error) throw error;
-
   return data;
 }
 
-export async function getScheduleItemsBySchedule(scheduleId: string) {
-  const { data, error } = await supabase
-    .from("schedule_items")
+/** Copia a `target` la semana con clases más reciente anterior a esa fecha. */
+export async function copyPreviousWeek(target: string) {
+  const { data: weeks, error } = await supabase
+    .from("weekly_schedules")
     .select("*")
-    .eq("schedule_id", scheduleId);
+    .lt("week_start", target)
+    .order("week_start", { ascending: false })
+    .limit(12);
 
   if (error) throw error;
 
-  return data;
-}
+  for (const week of weeks) {
+    const { data: items, error: itemsError } = await supabase
+      .from("schedule_items")
+      .select("*")
+      .eq("schedule_id", week.id);
 
-export async function duplicateScheduleItems(
-  newScheduleId: string,
-  items: any[]
-) {
-  const rows = items.map((item) => ({
-    schedule_id: newScheduleId,
-    day: item.day,
-    start_time: item.start_time,
-    coach_id: item.coach_id,
-    class_id: item.class_id,
-    capacity: item.capacity,
-    duration: item.duration,
-    notes: item.notes,
-  }));
+    if (itemsError) throw itemsError;
+    if (!items.length) continue;
 
-  const { error } = await supabase
-    .from("schedule_items")
-    .insert(rows);
+    const schedule = await ensureWeek(target);
+    const rows = items.map((item) => ({
+      day: item.day,
+      start_time: item.start_time,
+      coach_id: item.coach_id,
+      coach2_id: item.coach2_id,
+      class_id: item.class_id,
+      capacity: item.capacity,
+      duration: item.duration,
+      notes: item.notes,
+      schedule_id: schedule.id,
+    }));
 
-  if (error) throw error;
+    const { error: insertError } = await supabase.from("schedule_items").insert(rows);
+    if (insertError) throw insertError;
+    return rows.length;
+  }
 
-  return rows.length;
-}
-
-export async function duplicateWeeklySchedule(scheduleId: string) {
-  // Obtener la semana actual
-  const currentWeek = await getWeeklySchedule(scheduleId);
-
-  // Calcular la siguiente semana
-  const nextWeek = new Date(currentWeek.week_start);
-  nextWeek.setDate(nextWeek.getDate() + 7);
-
-  const weekStart = nextWeek.toISOString().split("T")[0];
-
-  // Crear la nueva semana
-  const newSchedule = await createWeeklySchedule(weekStart);
-
-  // Obtener las clases de la semana actual
-  const items = await getScheduleItemsBySchedule(scheduleId);
-
-  // Copiarlas
-  const copied = await duplicateScheduleItems(
-    newSchedule.id,
-    items ?? []
-  );
-
-  return {
-    schedule: newSchedule,
-    copied,
-  };
+  return 0;
 }

@@ -1,152 +1,144 @@
 "use client";
-import { uploadCoachPhoto } from "@/lib/services/storage";
-import { useEffect, useState } from "react";
-import { Plus, Users } from "lucide-react";
-import {
-  getCoaches,
-  createCoach,
-  deleteCoach,
-  updateCoachPhoto,
-} from "@/lib/services/coaches";
 
-type Coach = {
-  id: string;
-  name: string;
-  photo_url: string | null;
-  color: string | null;
-  active: boolean | null;
-};
+import { useCallback, useEffect, useState } from "react";
+import { Camera, Plus } from "lucide-react";
+import { toast } from "sonner";
+
+import { CoachFaces } from "@/components/coaches/coach-faces";
+import { PhotoEditor } from "@/components/coaches/photo-editor";
+import { Field, Modal, PageTitle, inputClass, primaryClass, secondaryClass } from "@/components/ui/modal";
+import { createCoach, getAllCoaches, updateCoach, type Coach } from "@/lib/services/coaches";
+import { uploadCoachPhoto } from "@/lib/services/storage";
 
 export default function CoachesPage() {
-  const [coaches, setCoaches] = useState<Coach[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [coaches, setCoaches] = useState<Coach[] | null>(null);
+  const [photoOf, setPhotoOf] = useState<Coach | null>(null);
+  const [editing, setEditing] = useState<Coach | "new" | null>(null);
+  const [name, setName] = useState("");
 
-  async function loadCoaches() {
-    setLoading(true);
-
+  const load = useCallback(async () => {
     try {
-      const data = await getCoaches();
-      setCoaches(data);
-    } catch (err) {
-      console.error(err);
+      setCoaches(await getAllCoaches());
+    } catch (error) {
+      console.error(error);
+      toast.error("No se pudieron cargar los coaches.");
     }
-
-    setLoading(false);
-  }
-
-  useEffect(() => {
-    loadCoaches();
   }, []);
 
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  async function run(action: () => Promise<void>, message: string) {
+    try {
+      await action();
+      toast.success(message);
+      setEditing(null);
+      setPhotoOf(null);
+      await load();
+    } catch (error) {
+      console.error(error);
+      toast.error("No se pudo guardar. Intenta de nuevo.");
+    }
+  }
+
   return (
-    <div className="p-10">
-      <div className="flex items-center justify-between mb-10">
-        <div>
-          <h1 className="text-4xl font-bold flex items-center gap-3">
-            <Users size={34} />
-            Coaches
-          </h1>
-
-          <p className="text-zinc-400 mt-2">
-            Administra los coaches de CAAMP.
-          </p>
-        </div>
-
+    <>
+      <PageTitle title="Coaches" description="Sus nombres y fotos salen en la TV de recepción.">
         <button
-          onClick={async () => {
-            const name = prompt("Nombre del coach");
-
-            if (!name) return;
-
-            try {
-              await createCoach(name, "#8B5CF6");
-              loadCoaches();
-            } catch (err: any) {
-              alert(err.message);
-            }
+          type="button"
+          className={primaryClass}
+          onClick={() => {
+            setName("");
+            setEditing("new");
           }}
-          className="bg-white text-black px-5 py-3 rounded-xl flex items-center gap-2 font-medium hover:opacity-90"
         >
           <Plus size={18} />
-          Nuevo coach
+          Agregar coach
         </button>
-      </div>
+      </PageTitle>
 
-      {loading ? (
-        <p>Cargando...</p>
+      {!coaches ? (
+        <p className="text-zinc-400">Cargando...</p>
       ) : (
-        <div className="grid gap-4">
+        <ul className="divide-y divide-zinc-800 rounded-2xl border border-zinc-800 bg-zinc-900/70">
           {coaches.map((coach) => (
-            <div
-              key={coach.id}
-              className="bg-zinc-900 rounded-2xl p-5 flex items-center justify-between"
-            >
-              <div className="flex items-center gap-4">
-                <label className="cursor-pointer">
-  <input
-    type="file"
-    accept="image/*"
-    className="hidden"
-    onChange={async (e) => {
-      const file = e.target.files?.[0];
-
-      if (!file) return;
-
-      try {
-        const photoUrl = await uploadCoachPhoto(
-          file,
-          coach.id
-        );
-
-        await updateCoachPhoto(
-          coach.id,
-          photoUrl
-        );
-
-        await loadCoaches();
-      } catch (err) {
-        console.error(err);
-        alert("No se pudo subir la foto.");
-      }
-    }}
-  />
-
-  <img
-    src={
-      coach.photo_url ??
-      "https://placehold.co/120x120/27272a/ffffff?text=%F0%9F%91%A4"
-    }
-    alt={coach.name}
-    className="w-14 h-14 rounded-full object-cover border border-zinc-700 hover:opacity-80 transition"
-  />
-</label>
-
-                <div>
-                  <h2 className="font-semibold text-lg">
-                    {coach.name}
-                  </h2>
-
-                  <p className="text-zinc-400 text-sm">
-                    {coach.active ? "Activo" : "Inactivo"}
-                  </p>
-                </div>
+            <li key={coach.id} className="flex flex-wrap items-center gap-4 p-4">
+              <CoachFaces coaches={[coach]} size={60} />
+              <div className="min-w-32 flex-1">
+                <p className="text-lg font-medium">{coach.name}</p>
+                {coach.active ? null : <p className="text-sm text-zinc-400">Inactivo</p>}
               </div>
-
-              <button
-                onClick={async () => {
-                  if (!confirm("¿Eliminar coach?")) return;
-
-                  await deleteCoach(coach.id);
-                  loadCoaches();
-                }}
-                className="text-red-400 hover:text-red-300"
-              >
-                Eliminar
-              </button>
-            </div>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" className={secondaryClass} onClick={() => setPhotoOf(coach)}>
+                  <Camera size={18} />
+                  Editar foto
+                </button>
+                <button
+                  type="button"
+                  className={secondaryClass}
+                  onClick={() => {
+                    setName(coach.name);
+                    setEditing(coach);
+                  }}
+                >
+                  Nombre
+                </button>
+                <button
+                  type="button"
+                  className={secondaryClass}
+                  onClick={() =>
+                    run(
+                      () => updateCoach(coach.id, { active: !coach.active }),
+                      coach.active ? "Coach desactivado" : "Coach activado"
+                    )
+                  }
+                >
+                  {coach.active ? "Desactivar" : "Activar"}
+                </button>
+              </div>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
-    </div>
+
+      {photoOf ? (
+        <PhotoEditor
+          name={photoOf.name}
+          currentUrl={photoOf.photo_url}
+          onClose={() => setPhotoOf(null)}
+          onSave={async (photo) => {
+            const url = await uploadCoachPhoto(photo, photoOf.id);
+            await updateCoach(photoOf.id, { photo_url: url });
+            toast.success("Foto guardada");
+            setPhotoOf(null);
+            await load();
+          }}
+        />
+      ) : null}
+
+      {editing ? (
+        <Modal title={editing === "new" ? "Agregar coach" : "Cambiar nombre"} onClose={() => setEditing(null)}>
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              const value = name.trim();
+              if (!value) return;
+              run(
+                () => (editing === "new" ? createCoach(value) : updateCoach(editing.id, { name: value })),
+                "Coach guardado"
+              );
+            }}
+          >
+            <Field label="Nombre">
+              <input autoFocus required value={name} onChange={(e) => setName(e.target.value)} className={inputClass} />
+            </Field>
+            <div className="mt-6 flex justify-end">
+              <button type="submit" className={primaryClass}>Guardar</button>
+            </div>
+          </form>
+        </Modal>
+      ) : null}
+    </>
   );
 }

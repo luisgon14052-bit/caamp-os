@@ -22,7 +22,7 @@ export function AppSidebar({ mobileOpen, onMobileOpenChange }: AppSidebarProps) 
       {mobileOpen ? (
         <button
           type="button"
-          aria-label="Close navigation"
+          aria-label="Cerrar menú"
           className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm lg:hidden"
           onClick={() => onMobileOpenChange(false)}
         />
@@ -50,7 +50,7 @@ export function AppSidebar({ mobileOpen, onMobileOpenChange }: AppSidebarProps) 
             size="icon-sm"
             className="lg:hidden"
             onClick={() => onMobileOpenChange(false)}
-            aria-label="Close menu"
+            aria-label="Cerrar menú"
           >
             <X className="size-4" />
           </Button>
@@ -68,7 +68,7 @@ export function AppSidebar({ mobileOpen, onMobileOpenChange }: AppSidebarProps) 
                 href={item.href}
                 onClick={() => onMobileOpenChange(false)}
                 className={cn(
-                  "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200",
+                  "flex items-center gap-3 rounded-xl px-3 py-3 text-base font-medium transition-all duration-200",
                   isActive
                     ? "bg-sidebar-accent text-sidebar-accent-foreground shadow-sm"
                     : "text-muted-foreground hover:bg-sidebar-accent/50 hover:text-foreground"
@@ -89,9 +89,6 @@ export function AppSidebar({ mobileOpen, onMobileOpenChange }: AppSidebarProps) 
         <div className="border-t border-border/50 p-4">
           <div className="rounded-2xl bg-muted/30 px-4 py-3">
             <p className="text-xs font-medium text-foreground">CAAMP Studio</p>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              Premium fitness management
-            </p>
           </div>
         </div>
       </aside>
@@ -110,7 +107,7 @@ export function MobileMenuButton({
       size="icon-sm"
       className="lg:hidden"
       onClick={onClick}
-      aria-label="Open menu"
+      aria-label="Abrir menú"
     >
       <Menu className="size-4" />
     </Button>

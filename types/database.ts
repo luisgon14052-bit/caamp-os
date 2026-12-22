@@ -75,6 +75,9 @@ export type Database = {
         Row: {
           active: boolean | null
           created_at: string | null
+          ends_on: string | null
+          seconds: number | null
+          starts_on: string | null
           id: string
           name: string
           type: string | null
@@ -83,6 +86,9 @@ export type Database = {
         Insert: {
           active?: boolean | null
           created_at?: string | null
+          ends_on?: string | null
+          seconds?: number | null
+          starts_on?: string | null
           id?: string
           name: string
           type?: string | null
@@ -91,6 +97,9 @@ export type Database = {
         Update: {
           active?: boolean | null
           created_at?: string | null
+          ends_on?: string | null
+          seconds?: number | null
+          starts_on?: string | null
           id?: string
           name?: string
           type?: string | null
@@ -130,6 +139,7 @@ export type Database = {
           capacity: number | null
           class_id: string | null
           coach_id: string | null
+          coach2_id: string | null
           day: string
           duration: number | null
           id: string
@@ -141,6 +151,7 @@ export type Database = {
           capacity?: number | null
           class_id?: string | null
           coach_id?: string | null
+          coach2_id?: string | null
           day: string
           duration?: number | null
           id?: string
@@ -152,6 +163,7 @@ export type Database = {
           capacity?: number | null
           class_id?: string | null
           coach_id?: string | null
+          coach2_id?: string | null
           day?: string
           duration?: number | null
           id?: string
@@ -183,6 +195,24 @@ export type Database = {
           },
         ]
       }
+      staff: {
+        Row: {
+          email: string
+          is_admin: boolean
+          name: string | null
+        }
+        Insert: {
+          email: string
+          is_admin?: boolean
+          name?: string | null
+        }
+        Update: {
+          email?: string
+          is_admin?: boolean
+          name?: string | null
+        }
+        Relationships: []
+      }
       weekly_schedules: {
         Row: {
           id: string
@@ -206,7 +236,8 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      is_admin: { Args: never; Returns: boolean }
+      is_staff: { Args: never; Returns: boolean }
     }
     Enums: {
       [_ in never]: never
