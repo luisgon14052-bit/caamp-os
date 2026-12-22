@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CalendarClock, ExternalLink, ImageIcon, ListOrdered, Pin, SkipForward, Sparkles } from "lucide-react";
+import { CalendarClock, ExternalLink, Hourglass, ImageIcon, ListOrdered, Pin, SkipForward, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 
 import { PageTitle, primaryClass, secondaryClass } from "@/components/ui/modal";
@@ -13,6 +13,7 @@ import { getTvControl, sendToTv, type TvControl, type TvView } from "@/lib/servi
 const VIEWS = [
   { view: "class", label: "Próxima clase", icon: CalendarClock },
   { view: "list", label: "Clases de hoy", icon: ListOrdered },
+  { view: "progress", label: "Avance de la clase", icon: Hourglass },
   { view: "rain", label: "Lluvia de logos", icon: Sparkles },
 ] as const;
 
@@ -140,7 +141,7 @@ export default function TvPage() {
               <span>
                 Dejar fijo lo que elija
                 <span className="mt-1 block text-sm text-zinc-400">
-                  En los últimos 10 minutos antes de cada clase siempre sale la cuenta regresiva.
+                  La cuenta regresiva y los 5 minutos de tolerancia siempre salen, aunque dejes algo fijo.
                 </span>
               </span>
             </label>
