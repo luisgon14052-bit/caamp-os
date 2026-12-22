@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, CalendarDays, Check, Ticket } from "lucide-react";
+import { ArrowLeft, CalendarDays, Check, ShoppingBag, Ticket } from "lucide-react";
 
 import {
   COACH_SPOT,
@@ -15,11 +15,16 @@ import {
   type DemoClass,
   type DemoDay,
 } from "@/lib/booking-demo";
+import { buy, duration, money, pickPlan, planOf, plural, type OwnedPlan, type Plan } from "@/lib/booking-plans";
 import { toISODate } from "@/lib/dates";
+import { Checkout, CountUp, Shop } from "./shop";
 import s from "./booking-demo.module.css";
 
-const STORE = "caamp-demo-reservas";
-type Bookings = Record<string, number>;
+const STORE = "caamp-demo-app";
+type Bookings = Record<string, { spot: number; plan: string }>;
+type Saved = { bookings: Bookings; owned: OwnedPlan[] };
+type Tab = "classes" | "mine" | "shop";
+const CENTER = { x: 195, y: 700 };
 type Point = { x: number; y: number };
 
 const people = (item: DemoClass) => item.coaches.map((coach) => coach.name).join(" + ") || "CAAMP";
@@ -51,8 +56,11 @@ export function BookingDemo() {
   const [days, setDays] = useState<DemoDay[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [dayIndex, setDayIndex] = useState(0);
-  const [tab, setTab] = useState<"classes" | "mine">("classes");
-  const [bookings, setBookings] = useState<Bookings>({});
+  const [tab, setTab] = useState<Tab>("classes");
+  const [{ bookings, owned }, setSaved] = useState<Saved>({ bookings: {}, owned: [] });
+  const [checkout, setCheckout] = useState<Plan | null>(null);
+  const [paid, setPaid] = useState<{ plan: Plan; renews: boolean; closing: boolean } | null>(null);
+  const [pending, setPending] = useState<{ item: DemoClass; spot: number } | null>(null);
   const [waiting, setWaiting] = useState<string[]>([]);
   const [open, setOpen] = useState<{ item: DemoClass; from: string; closing: boolean } | null>(null);
   const [done, setDone] = useState<{ item: DemoClass; spot: number; at: Point; closing: boolean } | null>(null);
@@ -62,11 +70,10 @@ export function BookingDemo() {
       .then((next) => {
         const now = new Date();
         const first = next.findIndex((day) => day.classes.some((item) => item.start > now));
-        let saved: Bookings = {};
         try {
-          saved = JSON.parse(localStorage.getItem(STORE) ?? "{}");
+          const saved = JSON.parse(localStorage.getItem(STORE) ?? "null");
+          if (saved?.bookings && saved.owned) setSaved(saved);
         } catch {}
-        setBookings(saved);
         setDayIndex(Math.max(0, first));
         setDays(next);
       })
@@ -76,8 +83,8 @@ export function BookingDemo() {
       });
   }, []);
 
-  const save = useCallback((next: Bookings) => {
-    setBookings(next);
+  const save = useCallback((next: Saved) => {
+    setSaved(next);
     try {
       localStorage.setItem(STORE, JSON.stringify(next));
     } catch {}
@@ -95,7 +102,39 @@ export function BookingDemo() {
     setTimeout(() => setOpen(null), 360);
   }
 
-  function closeDone(next: "classes" | "mine") {
+  /** Aparta el lugar y descuenta una clase. Devuelve false si no tiene paquete. */
+  function book(item: DemoClass, spot: number, at: Point, plans = owned) {
+    const current = bookings[item.key];
+    const plan = current ? null : pickPlan(plans, item.start);
+    if (!current && !plan) return false;
+    save({
+      bookings: { ...bookings, [item.key]: { spot, plan: current?.plan ?? plan!.uid } },
+      owned: plan ? plans.map((p) => (p.uid === plan.uid && p.left !== null ? { ...p, left: p.left - 1 } : p)) : plans,
+    });
+    setDone({ item, spot, at, closing: false });
+    return true;
+  }
+
+  function cancel(key: string) {
+    const { [key]: removed, ...rest } = bookings;
+    save({
+      bookings: rest,
+      owned: owned.map((p) => (p.uid === removed.plan && p.left !== null ? { ...p, left: p.left + 1 } : p)),
+    });
+  }
+
+  function closePaid(next: Tab) {
+    setTab(next);
+    setPaid((current) => current && { ...current, closing: true });
+    setTimeout(() => setPaid(null), 420);
+  }
+
+  function goTo(next: Tab) {
+    setTab(next);
+    if (next !== "shop") setPending(null);
+  }
+
+  function closeDone(next: Tab) {
     setTab(next);
     setOpen(null);
     setDone((current) => current && { ...current, closing: true });
@@ -103,8 +142,11 @@ export function BookingDemo() {
   }
 
   function reset() {
-    save({});
+    save({ bookings: {}, owned: [] });
     setWaiting([]);
+    setCheckout(null);
+    setPaid(null);
+    setPending(null);
     setOpen(null);
     setDone(null);
     setTab("classes");
@@ -113,13 +155,15 @@ export function BookingDemo() {
   const all = days?.flatMap((day) => day.classes) ?? [];
   const mine = all.filter((item) => bookings[item.key]);
   const day = days?.[dayIndex];
+  const credits = owned.some((p) => p.left === null) ? "Ilimitado" : owned.length ? plural(owned.reduce((sum, p) => sum + (p.left ?? 0), 0)) : null;
+  const sameDay = (item: DemoClass) => mine.filter((other) => toISODate(other.start) === toISODate(item.start)).length;
 
   return (
     <main className={s.page}>
       <section className={s.about}>
         <h1>Así se vería reservar en CAAMP</h1>
         <p>
-          Usa los horarios publicados del estudio. Los lugares ocupados son de ejemplo y ninguna reserva es real.
+          Usa los horarios publicados del estudio. Los lugares ocupados son de ejemplo, y ninguna reserva ni compra es real.
         </p>
         <div className={s.aboutActions}>
           <button type="button" onClick={reset}>Reiniciar demo</button>
@@ -129,11 +173,16 @@ export function BookingDemo() {
 
       <div className={s.device}>
         <div className={s.phone} ref={phone}>
-          <div className={s.home} data-behind={Boolean(open && !open.closing)} inert={Boolean(open || done)}>
+          <div className={s.home} data-behind={Boolean(open && !open.closing)} inert={Boolean(open || done || checkout || paid)}>
             <header className={s.top}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/caamp-logo.png" alt="CAAMP" />
-              <Link href="/dashboard" className={s.pill}>Demo, salir</Link>
+              <div className={s.topRight}>
+                {credits ? (
+                  <button type="button" key={credits} className={s.credits} onClick={() => goTo("shop")}>{credits}</button>
+                ) : null}
+                <Link href="/dashboard" className={s.pill}>Salir</Link>
+              </div>
             </header>
 
             {tab === "classes" ? (
@@ -163,7 +212,7 @@ export function BookingDemo() {
                       <h2 className={s.heading}>{dayLabel(day.date)}</h2>
                       {day.classes.length === 0 ? <p className={s.note}>No hay clases este día.</p> : null}
                       {day.classes.map((item, index) => {
-                        const spot = bookings[item.key];
+                        const spot = bookings[item.key]?.spot;
                         const left = SPOTS - item.taken.length - (spot ? 1 : 0);
                         const past = item.start < new Date();
                         return (
@@ -191,21 +240,27 @@ export function BookingDemo() {
                   )}
                 </div>
               </>
+            ) : tab === "shop" ? (
+              <Shop
+                key={owned.length}
+                onReset={reset}
+                owned={owned}
+                pending={pending ? `el lugar ${pending.spot}` : null}
+                onDropPending={() => setPending(null)}
+                onChoose={setCheckout}
+                onStopRenewal={(uid) => save({ bookings, owned: owned.map((p) => (p.uid === uid ? { ...p, renews: false } : p)) })}
+              />
             ) : (
               <div className={s.scroll}>
                 <h2 className={s.heading}>Mis reservas</h2>
                 {mine.length === 0 ? <p className={s.note}>Todavía no reservas. Elige una clase y aparta tu lugar.</p> : null}
                 {mine.map((item) => (
                   <article key={item.key} className={s.booking}>
-                    <TicketBody item={item} spot={bookings[item.key]} />
+                    <TicketBody item={item} spot={bookings[item.key].spot} />
                     <button
                       type="button"
                       className={s.cancel}
-                      onClick={() => {
-                        const next = { ...bookings };
-                        delete next[item.key];
-                        save(next);
-                      }}
+                      onClick={() => cancel(item.key)}
                     >
                       Cancelar reserva
                     </button>
@@ -215,12 +270,15 @@ export function BookingDemo() {
             )}
 
             <nav className={s.tabs} data-tab={tab}>
-              <button type="button" aria-current={tab === "classes"} onClick={() => setTab("classes")}>
+              <button type="button" aria-current={tab === "classes"} onClick={() => goTo("classes")}>
                 <CalendarDays size={22} /> Clases
               </button>
-              <button type="button" aria-current={tab === "mine"} onClick={() => setTab("mine")}>
+              <button type="button" aria-current={tab === "mine"} onClick={() => goTo("mine")}>
                 <Ticket size={22} /> Mis reservas
                 {mine.length ? <b key={mine.length}>{mine.length}</b> : null}
+              </button>
+              <button type="button" aria-current={tab === "shop"} onClick={() => goTo("shop")}>
+                <ShoppingBag size={22} /> Comprar
               </button>
             </nav>
           </div>
@@ -231,22 +289,75 @@ export function BookingDemo() {
               item={open.item}
               from={open.from}
               closing={open.closing}
-              booked={bookings[open.item.key]}
+              booked={bookings[open.item.key]?.spot}
+              dayFull={!bookings[open.item.key] && sameDay(open.item) >= (pickPlan(owned, open.item.start) ? planOf(pickPlan(owned, open.item.start)!).perDay ?? Infinity : Infinity)}
               waiting={waiting.includes(open.item.key)}
               onWait={() => setWaiting((list) => [...list, open.item.key])}
               onClose={closeClass}
               onBook={(spot, element) => {
                 const box = phone.current!.getBoundingClientRect();
                 const seat = element.getBoundingClientRect();
-                save({ ...bookings, [open.item.key]: spot });
-                setDone({
-                  item: open.item,
-                  spot,
-                  at: { x: seat.left - box.left + seat.width / 2, y: seat.top - box.top + seat.height / 2 },
-                  closing: false,
-                });
+                const at = { x: seat.left - box.left + seat.width / 2, y: seat.top - box.top + seat.height / 2 };
+                if (book(open.item, spot, at)) return;
+                setPending({ item: open.item, spot });
+                setTab("shop");
+                closeClass();
               }}
             />
+          ) : null}
+
+          {checkout ? (
+            <Checkout
+              plan={checkout}
+              onClose={() => setCheckout(null)}
+              onPaid={(renews) => {
+                save({ bookings, owned: [...owned, buy(checkout, renews)] });
+                setPaid({ plan: checkout, renews, closing: false });
+                setTimeout(() => setCheckout(null), 700);
+              }}
+            />
+          ) : null}
+
+          {paid ? (
+            <div
+              className={s.done}
+              data-closing={paid.closing}
+              role="dialog"
+              aria-label="Compra confirmada"
+              style={{ "--x": "50%", "--y": "88%" } as React.CSSProperties}
+            >
+              <p className={s.bigCount}>{paid.plan.classes === null ? "∞" : <CountUp to={paid.plan.classes} />}</p>
+              <h2>{paid.plan.classes === null ? <>Clases<br />ilimitadas.</> : paid.plan.classes === 1 ? <>clase<br />lista.</> : <>clases<br />listas.</>}</h2>
+              <div className={s.ticket}>
+                <div className={s.ticketTop}>
+                  <div>
+                    <strong>{paid.plan.name}</strong>
+                    <span>{paid.renews ? "Se renueva cada mes" : `Vigencia de ${duration(paid.plan)}`}</span>
+                  </div>
+                  <strong>{money(paid.plan.price)}</strong>
+                </div>
+                <p>Compra simulada, sin cobro.</p>
+              </div>
+              <div className={s.doneActions}>
+                {pending ? (
+                  <button
+                    type="button"
+                    className={s.dark}
+                    onClick={() => {
+                      const { item, spot } = pending;
+                      closePaid("classes");
+                      setPending(null);
+                      book(item, spot, CENTER);
+                    }}
+                  >
+                    Reservar lugar {pending.spot}
+                  </button>
+                ) : (
+                  <button type="button" className={s.dark} onClick={() => closePaid("classes")}>Reservar una clase</button>
+                )}
+                <button type="button" onClick={() => { setPending(null); closePaid("shop"); }}>Listo</button>
+              </div>
+            </div>
           ) : null}
 
           {done ? (
@@ -299,13 +410,14 @@ type DetailProps = {
   from: string;
   closing: boolean;
   booked?: number;
+  dayFull: boolean;
   waiting: boolean;
   onWait: () => void;
   onClose: () => void;
   onBook: (spot: number, element: HTMLElement) => void;
 };
 
-function ClassDetail({ item, from, closing, booked, waiting, onWait, onClose, onBook }: DetailProps) {
+function ClassDetail({ item, from, closing, booked, dayFull, waiting, onWait, onClose, onBook }: DetailProps) {
   const seats = useRef(new Map<number, HTMLButtonElement>());
   const [selected, setSelected] = useState<number | null>(booked ?? null);
   const [busy, setBusy] = useState(false);
@@ -318,7 +430,6 @@ function ClassDetail({ item, from, closing, booked, waiting, onWait, onClose, on
     setBusy(true);
     setTimeout(() => {
       onBook(selected, seats.current.get(selected)!);
-      setBusy(false);
     }, 750);
   }
 
@@ -384,7 +495,9 @@ function ClassDetail({ item, from, closing, booked, waiting, onWait, onClose, on
       </div>
 
       <div className={s.action}>
-        {full ? (
+        {dayFull ? (
+          <button type="button" disabled>Llegaste a tus reservas de este día</button>
+        ) : full ? (
           <button type="button" disabled={waiting} onClick={onWait}>
             {waiting ? "Te avisamos si se libera un lugar" : "Avisarme si se libera un lugar"}
           </button>
