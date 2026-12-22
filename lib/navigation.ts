@@ -15,7 +15,7 @@ export type NavItem = {
   icon: LucideIcon
 }
 
-export const TV_URL = "https://caamp-tv.vercel.app"
+export const TV_URL = "https://tv.caampstudio.mx"
 
 export const mainNavItems: NavItem[] = [
   { title: "Inicio", href: "/dashboard", icon: LayoutDashboard },

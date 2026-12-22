@@ -213,6 +213,30 @@ export type Database = {
         }
         Relationships: []
       }
+      tv_control: {
+        Row: {
+          hold: boolean
+          id: number
+          media_id: string | null
+          sent_at: string
+          view: string
+        }
+        Insert: {
+          hold?: boolean
+          id?: number
+          media_id?: string | null
+          sent_at?: string
+          view?: string
+        }
+        Update: {
+          hold?: boolean
+          id?: number
+          media_id?: string | null
+          sent_at?: string
+          view?: string
+        }
+        Relationships: []
+      }
       weekly_schedules: {
         Row: {
           id: string
