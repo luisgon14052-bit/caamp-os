@@ -204,6 +204,51 @@
 .code span[data-on="true"] { border-color: #fff; animation: pop 0.4s var(--spring); }
 .code[data-done="true"] span { border-color: var(--green); background: var(--green); color: #000; }
 
+.roles { display: grid; gap: 8px; margin-top: 28px; }
+.roles > * { border: 2px solid #333337; border-radius: 18px; padding: 13px 18px; text-align: left; font-size: 18px; font-weight: 600; transition: border-color 0.25s, background 0.25s; }
+.roles > *:hover { background: #161618; }
+.roles > [aria-pressed="true"] { border-color: var(--green); }
+.roles small { display: block; margin-top: 2px; font-size: 15px; font-weight: 400; color: var(--soft); }
+.otherViews { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding-top: 34px; }
+.otherViews h3 { grid-column: 1 / -1; padding-left: 6px; font-size: 18px; font-weight: 600; }
+.otherViews > :not(h3) { display: flex; min-height: 54px; align-items: center; justify-content: center; border: 2px solid #3a3a3e; border-radius: 18px; font-weight: 500; }
+
+.coach.coach { padding: 8px 20px 40px; }
+.coachTop { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.coachTop h2 { font-size: 38px; font-weight: 800; line-height: 1.05; letter-spacing: -0.02em; }
+.coachTop p { margin-top: 4px; color: var(--soft); }
+.coachTop .face { flex: none; }
+.agenda { display: flex; gap: 8px; overflow-x: auto; margin: 22px -20px 26px; padding: 0 20px; scrollbar-width: none; }
+.agenda button { flex: none; border-radius: 18px; padding: 11px 16px; background: var(--card); text-align: left; font-size: 14px; color: var(--soft); transition: background 0.25s, color 0.25s; }
+.agenda strong { display: block; font-size: 18px; font-weight: 600; color: #fff; }
+.agenda button[aria-selected="true"], .agenda button[aria-selected="true"] strong { background: #fff; color: #000; }
+.classPanel { animation: rise 0.6s var(--out) both; }
+.arrivals { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.arrivals h3, .care h3 { font-size: 24px; font-weight: 600; letter-spacing: -0.02em; }
+.arrivals p { color: var(--soft); }
+.arrivals strong { font-size: 24px; font-weight: 600; color: #fff; }
+.arrivalBar { height: 8px; overflow: hidden; margin: 12px 0 22px; border-radius: 4px; background: #29292d; }
+.arrivalBar i { display: block; height: 100%; border-radius: 4px; background: var(--green); transition: width 0.6s var(--out); }
+.coachMap { margin: 0 -10px; }
+.coachSeat { flex: 0 0 12.5%; max-width: 46px; aspect-ratio: 1; padding: 2px; }
+.coachSeat span { display: flex; width: 100%; height: 100%; align-items: center; justify-content: center; border: 2px solid #8a8a90; border-radius: 50%; font-size: 15px; font-weight: 600; transition: background 0.25s, border-color 0.25s, color 0.25s, transform 0.4s var(--spring); }
+.coachSeat:active span { transform: scale(0.86); }
+.coachSeat:disabled span { border: 2px dashed #333337; font-weight: 400; color: #6d6d73; }
+.coachSeat[aria-pressed="true"] span { border-color: var(--green); background: var(--green); color: #000; }
+.coachSeat[data-care="true"] { position: relative; }
+.coachSeat[data-care="true"] span { border-color: #ffb340; }
+.coachSeat[data-care="true"]::after { content: "!"; position: absolute; top: -3px; right: -1px; display: flex; width: 19px; height: 19px; align-items: center; justify-content: center; border-radius: 50%; background: #ffb340; box-shadow: 0 0 0 3px #000; font-size: 13px; font-weight: 800; color: #000; }
+.touched { min-height: 24px; margin-top: 12px; text-align: center; font-size: 16px; color: var(--soft); animation: rise 0.35s var(--out) both; }
+.touched b { font-weight: 600; color: #fff; }
+.care { margin-top: 32px; }
+.care article { display: grid; grid-template-columns: 52px 1fr; gap: 14px; margin-top: 10px; border-radius: 22px; padding: 16px; background: #2b2110; animation: rise 0.6s var(--out) both; }
+.care article > strong { font-size: 40px; font-weight: 600; line-height: 1; letter-spacing: -0.03em; color: #ffb340; text-align: center; }
+.care h4 { font-size: 18px; font-weight: 600; }
+.care p { margin-top: 4px; font-size: 16px; line-height: 1.35; color: #d8d4cc; }
+.care .tag { display: flex; align-items: center; gap: 7px; font-weight: 500; color: #ffb340; }
+.care[data-kind="new"] article { background: var(--card); }
+.care[data-kind="new"] article > strong, .care[data-kind="new"] .tag { color: var(--green); }
+
 .note { padding: 12px 6px; font-size: 17px; line-height: 1.45; color: var(--soft); }
 .soft { color: var(--soft); }
 

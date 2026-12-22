@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { ChevronRight, QrCode, X } from "lucide-react";
 
 import { useAccount } from "@/components/auth/auth-gate";
@@ -35,12 +36,13 @@ type ProfileProps = {
   checkIns: CheckIn[];
   userName: string;
   onLogout: () => void;
+  onCoach: () => void;
   onPass: () => void;
   onBookings: () => void;
   onShop: () => void;
 };
 
-export function Profile({ coaches, upcoming, owned, checkIns, userName, onLogout, onPass, onBookings, onShop }: ProfileProps) {
+export function Profile({ coaches, upcoming, owned, checkIns, userName, onLogout, onCoach, onPass, onBookings, onShop }: ProfileProps) {
   const { email } = useAccount();
   const [staffName, setName] = useState("");
   const name = userName || staffName;
@@ -165,6 +167,11 @@ export function Profile({ coaches, upcoming, owned, checkIns, userName, onLogout
           </details>
         ) : null}
       </div>
+      <section className={s.otherViews}>
+        <h3>Ver la demo como</h3>
+        <button type="button" onClick={onCoach}>Coach</button>
+        <Link href="/reservas/admin">Administración</Link>
+      </section>
       <button type="button" className={s.reset} onClick={onLogout}>Cerrar sesión</button>
       <p className={s.fine}>El historial de este perfil es de ejemplo.</p>
     </div>

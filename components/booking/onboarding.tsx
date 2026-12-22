@@ -60,7 +60,9 @@ function age(birth: string) {
   return now.getFullYear() - y - (now < new Date(now.getFullYear(), m - 1, d) ? 1 : 0);
 }
 
-export function Onboarding({ onDone }: { onDone: (name: string, isNew: boolean) => void }) {
+export type NewPerson = { name: string; health: string[]; note: string };
+
+export function Onboarding({ onDone }: { onDone: (person: NewPerson | null) => void }) {
   const [step, setStep] = useState<Step>("welcome");
   const [returning, setReturning] = useState(false);
   const [connecting, setConnecting] = useState("");
@@ -83,7 +85,7 @@ export function Onboarding({ onDone }: { onDone: (name: string, isNew: boolean) 
   const index = STEPS.indexOf(step as (typeof STEPS)[number]);
 
   function afterLogin() {
-    if (returning) onDone("", false);
+    if (returning) onDone(null);
     else go("data");
   }
 
@@ -122,7 +124,7 @@ export function Onboarding({ onDone }: { onDone: (name: string, isNew: boolean) 
     event.preventDefault();
     const message = problem();
     if (message) return setError(message);
-    if (step === "sign") return onDone(form.first.trim(), true);
+    if (step === "sign") return onDone({ name: `${form.first.trim()} ${form.last.trim()}`, health: form.health, note: form.healthNote.trim() });
     go(STEPS[index + 1]);
   }
 

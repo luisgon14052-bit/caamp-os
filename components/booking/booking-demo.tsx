@@ -17,6 +17,8 @@ import {
 } from "@/lib/booking-demo";
 import { buy, duration, money, pickPlan, planOf, plural, type OwnedPlan, type Plan } from "@/lib/booking-plans";
 import { toISODate } from "@/lib/dates";
+import { rememberMe } from "@/lib/demo-people";
+import { CoachView } from "./coach-view";
 import { Onboarding } from "./onboarding";
 import { PassSheet, Profile, totalClasses, type CheckIn } from "./profile";
 import { Checkout, CountUp, Shop } from "./shop";
@@ -58,6 +60,7 @@ export function BookingDemo() {
   const [days, setDays] = useState<DemoDay[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [dayIndex, setDayIndex] = useState(0);
+  const [role, setRole] = useState<"client" | "coach">("client");
   const [tab, setTab] = useState<Tab>("classes");
   const [{ bookings, owned, checkIns, user }, setSaved] = useState<Saved>({ bookings: {}, owned: [], checkIns: [], user: null });
   const [hello, setHello] = useState<{ name: string; isNew: boolean; closing: boolean } | null>(null);
@@ -79,6 +82,7 @@ export function BookingDemo() {
           const saved = JSON.parse(localStorage.getItem(STORE) ?? "null");
           if (saved?.bookings && saved.owned) setSaved({ checkIns: [], user: null, ...saved });
         } catch {}
+        if (new URLSearchParams(window.location.search).get("vista") === "coach") setRole("coach");
         setDayIndex(Math.max(0, first));
         setDays(next);
       })
@@ -162,6 +166,8 @@ export function BookingDemo() {
     setOpen(null);
     setDone(null);
     setTab("classes");
+    setRole("client");
+    rememberMe(null);
   }
 
   const all = days?.flatMap((day) => day.classes) ?? [];
@@ -175,10 +181,15 @@ export function BookingDemo() {
   return (
     <main className={s.page}>
       <section className={s.about}>
-        <h1>Así se vería reservar en CAAMP</h1>
+        <h1>Una app, tres vistas</h1>
         <p>
           Usa los horarios publicados del estudio. Los lugares ocupados son de ejemplo, y ninguna reserva ni compra es real.
         </p>
+        <div className={s.roles} role="group" aria-label="Ver como">
+          <button type="button" aria-pressed={role === "client"} onClick={() => setRole("client")}>Cliente<small>Reserva, compra y ve su avance</small></button>
+          <button type="button" aria-pressed={role === "coach"} onClick={() => setRole("coach")}>Coach<small>Quién viene, lesiones y pase de lista</small></button>
+          <Link href="/reservas/admin">Administración<small>Ingresos, ocupación y clientes</small></Link>
+        </div>
         <div className={s.aboutActions}>
           <button type="button" onClick={reset}>Reiniciar demo</button>
           <Link href="/dashboard">Volver a CAAMP OS</Link>
@@ -187,19 +198,23 @@ export function BookingDemo() {
 
       <div className={s.device}>
         <div className={s.phone} ref={phone}>
-          <div className={s.home} data-behind={Boolean(open && !open.closing)} inert={Boolean(open || done || checkout || paid || pass || arrived || hello || user === null)}>
+          <div className={s.home} data-behind={Boolean(open && !open.closing)} inert={Boolean(open || done || checkout || paid || pass || arrived || hello || (user === null && role === "client"))}>
             <header className={s.top}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/caamp-logo.png" alt="CAAMP" />
               <div className={s.topRight}>
-                {credits ? (
+                {role === "coach" ? (
+                  <button type="button" className={s.credits} onClick={() => setRole("client")}>Ver como cliente</button>
+                ) : credits ? (
                   <button type="button" key={credits} className={s.credits} onClick={() => goTo("shop")}>{credits}</button>
                 ) : null}
                 <Link href="/dashboard" className={s.pill}>Salir</Link>
               </div>
             </header>
 
-            {tab === "classes" ? (
+            {role === "coach" ? (
+              days ? <CoachView classes={all} spotOf={(key) => bookings[key]?.spot} userName={user ?? ""} onClient={() => setRole("client")} /> : <p className={s.note}>Cargando clases...</p>
+            ) : tab === "classes" ? (
               <>
                 <div className={s.days} role="tablist" aria-label="Día">
                   {days?.map((item, index) => (
@@ -271,6 +286,7 @@ export function BookingDemo() {
                 owned={owned}
                 checkIns={checkIns}
                 userName={user ?? ""}
+                onCoach={() => setRole("coach")}
                 onLogout={() => {
                   setTab("classes");
                   save({ user: null });
@@ -298,7 +314,7 @@ export function BookingDemo() {
               </div>
             )}
 
-            <nav className={s.tabs} data-tab={tab}>
+            {role === "client" ? <nav className={s.tabs} data-tab={tab}>
               <button type="button" aria-current={tab === "classes"} onClick={() => goTo("classes")}>
                 <CalendarDays size={22} /> Clases
               </button>
@@ -312,13 +328,15 @@ export function BookingDemo() {
               <button type="button" aria-current={tab === "profile"} onClick={() => goTo("profile")}>
                 <User size={22} /> Perfil
               </button>
-            </nav>
+            </nav> : null}
           </div>
 
-          {days && user === null ? (
+          {days && user === null && role === "client" ? (
             <Onboarding
-              onDone={(name, isNew) => {
-                setHello({ name, isNew, closing: false });
+              onDone={(person) => {
+                const name = person?.name.split(" ")[0] ?? "";
+                rememberMe(person);
+                setHello({ name, isNew: Boolean(person), closing: false });
                 setTimeout(() => save({ user: name }), 700);
               }}
             />
