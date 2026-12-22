@@ -122,7 +122,7 @@ export function ScheduleDialog({ week, day, item, coaches, classes, onClose, onS
           </Field>
         ) : null}
 
-        <Field label="Enfoque (opcional)" hint="Sale en la TV. Si lo dejas vacío, se usa el enfoque normal del día.">
+        <Field label="Enfoque (opcional)" hint="Sale en la TV. Si lo dejas vacío en Strength, se usa el enfoque normal del día.">
           <input maxLength={40} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Lower body • Glutes" className={inputClass} />
         </Field>
 
