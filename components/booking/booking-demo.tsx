@@ -17,13 +17,14 @@ import {
 } from "@/lib/booking-demo";
 import { buy, duration, money, pickPlan, planOf, plural, type OwnedPlan, type Plan } from "@/lib/booking-plans";
 import { toISODate } from "@/lib/dates";
+import { Onboarding } from "./onboarding";
 import { PassSheet, Profile, totalClasses, type CheckIn } from "./profile";
 import { Checkout, CountUp, Shop } from "./shop";
 import s from "./booking-demo.module.css";
 
 const STORE = "caamp-demo-app";
 type Bookings = Record<string, { spot: number; plan: string }>;
-type Saved = { bookings: Bookings; owned: OwnedPlan[]; checkIns: CheckIn[] };
+type Saved = { bookings: Bookings; owned: OwnedPlan[]; checkIns: CheckIn[]; user: string | null };
 type Tab = "classes" | "mine" | "shop" | "profile";
 const CENTER = { x: 195, y: 700 };
 type Point = { x: number; y: number };
@@ -58,7 +59,8 @@ export function BookingDemo() {
   const [failed, setFailed] = useState(false);
   const [dayIndex, setDayIndex] = useState(0);
   const [tab, setTab] = useState<Tab>("classes");
-  const [{ bookings, owned, checkIns }, setSaved] = useState<Saved>({ bookings: {}, owned: [], checkIns: [] });
+  const [{ bookings, owned, checkIns, user }, setSaved] = useState<Saved>({ bookings: {}, owned: [], checkIns: [], user: null });
+  const [hello, setHello] = useState<{ name: string; isNew: boolean; closing: boolean } | null>(null);
   const [pass, setPass] = useState(false);
   const [arrived, setArrived] = useState<{ total: number; closing: boolean } | null>(null);
   const [checkout, setCheckout] = useState<Plan | null>(null);
@@ -75,7 +77,7 @@ export function BookingDemo() {
         const first = next.findIndex((day) => day.classes.some((item) => item.start > now));
         try {
           const saved = JSON.parse(localStorage.getItem(STORE) ?? "null");
-          if (saved?.bookings && saved.owned) setSaved({ checkIns: [], ...saved });
+          if (saved?.bookings && saved.owned) setSaved({ checkIns: [], user: null, ...saved });
         } catch {}
         setDayIndex(Math.max(0, first));
         setDays(next);
@@ -88,13 +90,13 @@ export function BookingDemo() {
 
   const save = useCallback(
     (change: Partial<Saved>) => {
-      const next = { bookings, owned, checkIns, ...change };
+      const next = { bookings, owned, checkIns, user, ...change };
       setSaved(next);
       try {
         localStorage.setItem(STORE, JSON.stringify(next));
       } catch {}
     },
-    [bookings, owned, checkIns]
+    [bookings, owned, checkIns, user]
   );
 
   function openClass(item: DemoClass, element: HTMLElement) {
@@ -149,7 +151,8 @@ export function BookingDemo() {
   }
 
   function reset() {
-    save({ bookings: {}, owned: [], checkIns: [] });
+    save({ bookings: {}, owned: [], checkIns: [], user: null });
+    setHello(null);
     setPass(false);
     setArrived(null);
     setWaiting([]);
@@ -184,7 +187,7 @@ export function BookingDemo() {
 
       <div className={s.device}>
         <div className={s.phone} ref={phone}>
-          <div className={s.home} data-behind={Boolean(open && !open.closing)} inert={Boolean(open || done || checkout || paid || pass || arrived)}>
+          <div className={s.home} data-behind={Boolean(open && !open.closing)} inert={Boolean(open || done || checkout || paid || pass || arrived || hello || user === null)}>
             <header className={s.top}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/caamp-logo.png" alt="CAAMP" />
@@ -267,6 +270,11 @@ export function BookingDemo() {
                 upcoming={mine}
                 owned={owned}
                 checkIns={checkIns}
+                userName={user ?? ""}
+                onLogout={() => {
+                  setTab("classes");
+                  save({ user: null });
+                }}
                 onPass={() => setPass(true)}
                 onBookings={() => goTo("mine")}
                 onShop={() => goTo("shop")}
@@ -306,6 +314,44 @@ export function BookingDemo() {
               </button>
             </nav>
           </div>
+
+          {days && user === null ? (
+            <Onboarding
+              onDone={(name, isNew) => {
+                setHello({ name, isNew, closing: false });
+                setTimeout(() => save({ user: name }), 700);
+              }}
+            />
+          ) : null}
+
+          {hello ? (
+            <div
+              className={s.done}
+              data-closing={hello.closing}
+              role="dialog"
+              aria-label="Bienvenida"
+              style={{ "--x": "50%", "--y": "90%" } as React.CSSProperties}
+            >
+              <svg viewBox="0 0 96 96" className={s.check} aria-hidden="true">
+                <circle cx="48" cy="48" r="44" />
+                <path d="M29 50 L43 63 L68 35" />
+              </svg>
+              <h2>{hello.isNew ? <>Ya eres CAAMP{hello.name ? <>,<br />{hello.name}</> : null}.</> : <>Qué bueno<br />verte.</>}</h2>
+              <p className={s.welcome}>{hello.isNew ? "Tu registro y tu firma quedaron listos. Aparta tu primera clase." : "Tus clases te están esperando."}</p>
+              <div className={s.doneActions}>
+                <button
+                  type="button"
+                  className={s.dark}
+                  onClick={() => {
+                    setHello({ ...hello, closing: true });
+                    setTimeout(() => setHello(null), 420);
+                  }}
+                >
+                  Ver clases
+                </button>
+              </div>
+            </div>
+          ) : null}
 
           {open ? (
             <ClassDetail

@@ -33,14 +33,17 @@ type ProfileProps = {
   upcoming: DemoClass[];
   owned: OwnedPlan[];
   checkIns: CheckIn[];
+  userName: string;
+  onLogout: () => void;
   onPass: () => void;
   onBookings: () => void;
   onShop: () => void;
 };
 
-export function Profile({ coaches, upcoming, owned, checkIns, onPass, onBookings, onShop }: ProfileProps) {
+export function Profile({ coaches, upcoming, owned, checkIns, userName, onLogout, onPass, onBookings, onShop }: ProfileProps) {
   const { email } = useAccount();
-  const [name, setName] = useState("");
+  const [staffName, setName] = useState("");
+  const name = userName || staffName;
 
   useEffect(() => {
     getStaff()
@@ -162,6 +165,7 @@ export function Profile({ coaches, upcoming, owned, checkIns, onPass, onBookings
           </details>
         ) : null}
       </div>
+      <button type="button" className={s.reset} onClick={onLogout}>Cerrar sesión</button>
       <p className={s.fine}>El historial de este perfil es de ejemplo.</p>
     </div>
   );
