@@ -1,6 +1,7 @@
 import {
   CalendarDays,
   Dumbbell,
+  Globe,
   ImageIcon,
   LayoutDashboard,
   Settings,
@@ -25,6 +26,7 @@ export const mainNavItems: NavItem[] = [
   { title: "Clases", href: "/classes", icon: Dumbbell },
   { title: "Anuncios", href: "/media", icon: ImageIcon },
   { title: "TV", href: "/tv", icon: Tv },
+  { title: "Sitio web", href: "/web", icon: Globe },
   { title: "Demo de la app", href: "/reservas", icon: Smartphone },
   { title: "Equipo", href: "/settings", icon: Settings },
 ]

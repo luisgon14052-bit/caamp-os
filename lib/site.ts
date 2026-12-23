@@ -1,0 +1,130 @@
+import imageCompression from "browser-image-compression";
+
+import { supabase } from "@/lib/supabase";
+
+/** Fotos, clases y fechas del sitio. Todo vive en un archivo del bucket "media" que solo el equipo puede cambiar. */
+export const FOCUS = ["Upper body", "Lower body", "Core", "Full body", "Barre"] as const;
+export type Focus = (typeof FOCUS)[number];
+
+export type Video = {
+  id: string;
+  title: string;
+  coach: string;
+  focus: Focus;
+  minutes: number;
+  gear: string;
+  /** CAAMP 21, el programa de tres semanas */
+  program: boolean;
+  url: string;
+};
+export type SiteEvent = { id: string; name: string; when: string; place: string; price: string; note: string };
+export type Photo = { url: string; y: number };
+export type Slot = "estudio" | "linea" | "proformance" | "metodo" | "Upper body" | "Lower body" | "Core" | "Full body" | "Barre";
+export type SiteContent = { photos: Partial<Record<Slot, Photo>>; videos: Video[]; events: SiteEvent[]; whatsapp: string };
+
+export const BUY_URL = "https://www.caampstudio.mx/pricing-plans/list";
+export const INSTAGRAM = "https://www.instagram.com/caamp.mx";
+export const ONLINE_PRICE = 399;
+
+const wix = (id: string) => `https://static.wixstatic.com/media/${id}/v1/fit/w_1800,h_1800,q_85/caamp.jpg`;
+/** Las fotos de la página actual. Se usan mientras no se cambien desde el sitio. */
+export const PHOTOS: Record<Slot, Photo> = {
+  estudio: { url: wix("88bcac_e488caa60202448380189ce419b23301f000.jpg"), y: 50 },
+  linea: { url: wix("88bcac_8ccfe11674d1445ba33ca4da83597316~mv2.jpg"), y: 12 },
+  proformance: { url: wix("88bcac_959535bd0ff647958e03913ec7e9b111~mv2.jpg"), y: 45 },
+  metodo: { url: wix("88bcac_91b908d1aa7d444e9d3087ebab03b404~mv2.jpg"), y: 40 },
+  "Upper body": { url: wix("88bcac_8ccfe11674d1445ba33ca4da83597316~mv2.jpg"), y: 12 },
+  "Lower body": { url: wix("88bcac_91b908d1aa7d444e9d3087ebab03b404~mv2.jpg"), y: 45 },
+  Core: { url: wix("88bcac_16385977cb214341b160a8f18bef5413~mv2.jpg"), y: 50 },
+  "Full body": { url: wix("88bcac_84bac712c6c449b6832d37dca498db96~mv2.jpg"), y: 65 },
+  Barre: { url: wix("88bcac_c4586f8fb8264bca8bad0cf7dcf29eb2~mv2.jpg"), y: 30 },
+};
+
+const seed = (title: string, coach: string, focus: Focus, minutes: number, program = false): Video => ({
+  id: `${coach}-${title}`.toLowerCase().replace(/\W+/g, "-"),
+  title, coach, focus, minutes, program, gear: "", url: "",
+});
+
+/** Las clases que ya estaban en la página actual, con el nombre ordenado. */
+export const START: SiteContent = {
+  photos: {},
+  events: [],
+  whatsapp: "",
+  videos: [
+    seed("Upper push", "MISA", "Upper body", 42, true),
+    seed("Lower body", "DUSTEN", "Lower body", 40, true),
+    seed("Upper push", "SOFIA", "Upper body", 45),
+    seed("Quads", "SEBAS", "Lower body", 44),
+    seed("Barre", "SOFIT", "Barre", 41),
+    seed("Upper pull", "CAAP", "Upper body", 49),
+    seed("Core day", "SOFIA", "Core", 43),
+    seed("Glute day", "DUSTEN", "Lower body", 47),
+    seed("Core", "BACA", "Core", 41),
+    seed("Full body", "DUSTEN", "Full body", 44),
+    seed("Pull day x2", "CAAP", "Upper body", 54),
+  ],
+};
+
+const FOLDER = "site";
+const FILE = "content.json";
+const bucket = () => supabase.storage.from("media");
+
+export async function loadSite(): Promise<SiteContent> {
+  const { data: files, error } = await bucket().list(FOLDER, { search: FILE });
+  if (error) throw error;
+  if (!files.some((file) => file.name === FILE)) return START;
+  const { data, error: failed } = await bucket().download(`${FOLDER}/${FILE}`, {}, { cache: "no-store" });
+  if (failed) throw failed;
+  return { ...START, ...(JSON.parse(await data.text()) as Partial<SiteContent>) };
+}
+
+/** Parte de lo último guardado, para no borrar lo que otra persona acaba de cambiar. */
+export async function updateSite(change: (content: SiteContent) => SiteContent) {
+  const next = change(await loadSite());
+  const { error } = await bucket().upload(`${FOLDER}/${FILE}`, new Blob([JSON.stringify(next)], { type: "application/json" }), {
+    upsert: true,
+    cacheControl: "0",
+    contentType: "application/json",
+  });
+  if (error) throw error;
+  return next;
+}
+
+export async function uploadPhoto(file: File) {
+  const photo = await imageCompression(file, { maxSizeMB: 1.2, maxWidthOrHeight: 2400, fileType: "image/jpeg", useWebWorker: false });
+  const path = `${FOLDER}/${crypto.randomUUID()}.jpg`;
+  const { error } = await bucket().upload(path, photo, { contentType: "image/jpeg", cacheControl: "31536000" });
+  if (error) throw error;
+  return bucket().getPublicUrl(path).data.publicUrl;
+}
+
+export type Source = { kind: "frame" | "file"; src: string; cover?: string };
+/** Acepta links de YouTube y Vimeo como se copian del navegador, o un archivo .mp4. */
+export function sourceOf(link: string): Source | null {
+  let url: URL;
+  try {
+    url = new URL(link.trim());
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "https:") return null;
+  const host = url.hostname.replace(/^(www|m)\./, "");
+  const parts = url.pathname.split("/").filter(Boolean);
+  if (host === "youtu.be" || host === "youtube.com") {
+    const id = host === "youtu.be" ? parts[0] : url.searchParams.get("v") ?? (["shorts", "live", "embed"].includes(parts[0]) ? parts[1] : "");
+    if (!id || !/^[\w-]{11}$/.test(id)) return null;
+    return { kind: "frame", src: `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1`, cover: `https://i.ytimg.com/vi/${id}/hqdefault.jpg` };
+  }
+  if (host === "vimeo.com" || host === "player.vimeo.com") {
+    const at = parts.findIndex((part) => /^\d+$/.test(part));
+    if (at < 0) return null;
+    const hash = url.searchParams.get("h") ?? parts[at + 1];
+    return { kind: "frame", src: `https://player.vimeo.com/video/${parts[at]}?autoplay=1${hash ? `&h=${encodeURIComponent(hash)}` : ""}` };
+  }
+  return /\.(mp4|webm)$/i.test(url.pathname) ? { kind: "file", src: url.href } : null;
+}
+
+export const whatsappUrl = (phone: string, text: string) => {
+  const digits = phone.replace(/\D/g, "");
+  return `https://wa.me/${digits.length === 10 ? `52${digits}` : digits}?text=${encodeURIComponent(text)}`;
+};
