@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import { SECTIONS, appSales, loadAdmin, loadApp, saveAdmin, seedAdmin, type Admin, type AppData, type RoleName, type Section } from "@/lib/admin-demo";
 import { loadDemo, type DemoClass, type DemoDay } from "@/lib/booking-demo";
+import { LogBook } from "./admin/log";
 import { Clients } from "./admin/clients";
 import { Home } from "./admin/home";
 import { Coaches, Numbers, Reports } from "./admin/reports";
@@ -14,7 +15,7 @@ import { Cash, Sell } from "./admin/sell";
 import { Settings } from "./admin/settings";
 import s from "./admin-demo.module.css";
 
-const VIEWS = { Inicio: Home, Reservas: Rooms, Clientes: Clients, Vender: Sell, Caja: Cash, Reportes: Reports, Números: Numbers, Coaches, Ajustes: Settings };
+const VIEWS = { Inicio: Home, Reservas: Rooms, Clientes: Clients, Vender: Sell, Caja: Cash, Bitácora: LogBook, Reportes: Reports, Números: Numbers, Coaches, Ajustes: Settings };
 
 export function AdminDemo() {
   const [data, setData] = useState<{ state: Admin; app: AppData; days: DemoDay[]; all: DemoClass[] } | null>(null);

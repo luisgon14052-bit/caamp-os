@@ -1,7 +1,7 @@
 import { PLANS, planOf, type OwnedPlan, type Plan } from "@/lib/booking-plans";
-import { ROWS, SPOTS, endOf, type DemoClass } from "@/lib/booking-demo";
+import { ROWS, SPOTS, clock, endOf, type DemoClass } from "@/lib/booking-demo";
 import { CARE, NAMES, careOf, hash, roster } from "@/lib/demo-people";
-import { toISODate } from "@/lib/dates";
+import { dot, toISODate } from "@/lib/dates";
 
 /**
  * Datos de la demo de administración. Clientes, ventas, gastos y tarifas son inventados;
@@ -9,6 +9,8 @@ import { toISODate } from "@/lib/dates";
  */
 export type Method = "En línea" | "Efectivo" | "Terminal" | "Transferencia";
 export const METHODS: Method[] = ["Efectivo", "Terminal", "Transferencia", "En línea"];
+
+export type ClientEvent = { at: string; kind: "strike" | "fine" | "paid" | "forgiven"; text: string };
 
 export type Client = {
   id: string;
@@ -25,6 +27,8 @@ export type Client = {
   /** Cancelaciones tardías. Al juntar las del límite se pone la multa y no puede reservar. */
   strikes: number;
   fine: number;
+  /** Por qué tiene cada strike o multa. */
+  events: ClientEvent[];
   waiver: boolean;
   care: string;
   emergency: string;
@@ -44,9 +48,13 @@ export type Room = { here: number[] | null; cancels: Cancel[]; added: { spot: nu
 export type RoleName = "Dueño" | "Recepción" | "Coach";
 export type StaffMember = { id: string; name: string; role: RoleName };
 export type Notice = { id: string; at: string; title: string; body: string; to: string; count: number };
-export type Prefs = { cancelHours: number; strikes: number; fine: number; autoWait: boolean };
+/** `grace`: minutos de retraso que todavía no penalizan al coach. */
+export type Prefs = { cancelHours: number; strikes: number; fine: number; autoWait: boolean; grace: number };
+/** Horas reales de la clase. `forgiven`: coaches a los que administración les quitó la penalización. */
+export type ClassLog = { start: string | null; end: string | null; forgiven: string[] };
+export type AuditEntry = { id: string; at: string; text: string; reason: string };
 
-export const SECTIONS = ["Inicio", "Reservas", "Clientes", "Vender", "Caja", "Reportes", "Números", "Coaches", "Ajustes"] as const;
+export const SECTIONS = ["Inicio", "Reservas", "Clientes", "Vender", "Caja", "Bitácora", "Reportes", "Números", "Coaches", "Ajustes"] as const;
 export type Section = (typeof SECTIONS)[number];
 
 export type Admin = {
@@ -66,6 +74,12 @@ export type Admin = {
   rooms: Record<string, Room>;
   rates: Record<string, number>;
   bonus: number;
+  /** Hasta este momento los datos de asistencia y bitácora son de ejemplo. */
+  seededAt: string;
+  logs: Record<string, ClassLog>;
+  audit: AuditEntry[];
+  /** Coach y quincena que administración ya valoró y reincorporó. */
+  reinstated: string[];
   prefs: Prefs;
   staff: StaffMember[];
   access: Record<"Recepción" | "Coach", Section[]>;
@@ -73,11 +87,11 @@ export type Admin = {
   reminded: string[];
 };
 
-const VERSION = 3;
+const VERSION = 4;
 const STORE = "caamp-demo-admin";
 export const RATE = 250;
 export const FREQUENT = 4;
-const PREFS: Prefs = { cancelHours: 3, strikes: 3, fine: 300, autoWait: true };
+const PREFS: Prefs = { cancelHours: 3, strikes: 3, fine: 300, autoWait: true, grace: 2 };
 export const PAST = [214300, 241800, 268500, 301200, 335400];
 export const EXPENSES = ["Renta", "Nómina staff", "Luz", "Agua", "Internet", "Limpieza", "Publicidad", "Insumos", "Otros"];
 
@@ -137,8 +151,9 @@ export function seedAdmin(classes: DemoClass[]): Admin {
       away: plan ? Math.floor(random() * 6) : 20 + (index % 25),
       visits: plan ? (plan.classes ? used : 2 + Math.floor(random() * 15)) : 0,
       debt: 0,
-      strikes: index === 30 || index === 47 ? 3 : index % 17 === 8 ? 2 : index % 13 === 4 ? 1 : 0,
-      fine: index === 30 || index === 47 ? PREFS.fine : 0,
+      strikes: 0,
+      fine: 0,
+      events: [],
       waiver: index % 11 !== 5,
       care: care ? `${care.health[0]}. ${care.note}` : "",
       emergency: `${NAMES[(index + 5) % NAMES.length].split(" ")[0]}, 662 555 ${String(2000 + ((index * 53) % 7000))}`,
@@ -158,9 +173,21 @@ export function seedAdmin(classes: DemoClass[]): Admin {
   tune("Marco Peña", { away: 14 });
   tune("Carla Núñez", { away: 16 });
 
-  // Quien ya aparece con cancelación tardía en estos días lleva por lo menos un strike.
-  for (const item of classes.filter((other) => Math.abs(other.start.getTime() - now.getTime()) < 7 * DAY)) {
-    for (const cancel of sampleCancels(item)) if (cancel.late) tune(cancel.name, { strikes: Math.max(1, clients.find((client) => client.name === cancel.name)!.strikes) });
+  // Strikes: los de la lista de cada clase, más algunos en clientes que no salen en ellas.
+  const strike = (name: string, item: DemoClass, at: string) => {
+    const client = clients.find((other) => other.name === name)!;
+    // Quien ya debía la multa la pagó antes de volver a reservar.
+    const ready = client.fine ? { ...client, strikes: 0, fine: 0, events: [...client.events, { at, kind: "paid" as const, text: `Pagó la multa de $${client.fine}` }] } : client;
+    Object.assign(client, addStrike(ready, PREFS, item, at));
+  };
+  const past = classes.filter((item) => item.start < now);
+  for (const item of past) for (const cancel of sampleCancels(item)) if (cancel.late) strike(cancel.name, item, cancel.at);
+  for (let i = NAMES.length; past.length && i < clients.length; i++) {
+    const count = i === 30 || i === 47 ? 3 : i % 17 === 8 ? 2 : i % 13 === 4 ? 1 : 0;
+    for (let k = count; k > 0; k--) {
+      const item = past[Math.max(0, past.length - k * 5 - (i % 5))];
+      strike(clients[i].name, item, new Date(item.start.getTime() - (25 + ((i * 7) % 120)) * 60000).toISOString());
+    }
   }
 
   const products: Product[] = [
@@ -206,13 +233,17 @@ export function seedAdmin(classes: DemoClass[]): Admin {
     rooms: {},
     rates: {},
     bonus: 100,
+    seededAt: now.toISOString(),
+    logs: {},
+    audit: [],
+    reinstated: [],
     prefs: PREFS,
     staff: [
       { id: "t1", name: "Tú", role: "Dueño" },
       { id: "t2", name: "Front desk mañana", role: "Recepción" },
       { id: "t3", name: "Front desk tarde", role: "Recepción" },
     ],
-    access: { Recepción: ["Reservas", "Clientes", "Vender", "Caja"], Coach: ["Reservas"] },
+    access: { Recepción: ["Reservas", "Clientes", "Vender", "Caja", "Bitácora"], Coach: ["Reservas"] },
     notices: [],
     reminded: [],
   };
@@ -241,7 +272,7 @@ export function saveAdmin(state: Admin) {
   } catch {}
 }
 
-export type AppCancel = { key: string; spot: number; at: string; late: boolean };
+export type AppCancel = { key: string; spot: number; at: string; late: boolean; reason?: string };
 export type AppData = { owned: OwnedPlan[]; bookings: Record<string, { spot: number }>; user: string; cancels: AppCancel[]; fines: { at: string; amount: number }[] };
 export function loadApp(): AppData {
   try {
@@ -291,20 +322,41 @@ export function toggleFreeze(client: Client): Client {
 /** true si ya pasó la hora límite para cancelar sin penalización. */
 export const isLate = (start: Date, hours: number, now = new Date()) => start.getTime() - now.getTime() < hours * 3600000;
 
-/** Cancelar tarde: pierde la clase y suma un strike. Al llegar al límite se le pone la multa. */
-export function addStrike(client: Client, prefs: Prefs): Client {
-  const strikes = client.strikes + 1;
-  return { ...client, strikes, fine: strikes >= prefs.strikes ? prefs.fine : client.fine };
+export function span(minutes: number) {
+  const hours = Math.floor(minutes / 60);
+  const rest = Math.round(minutes % 60);
+  return [hours ? `${hours} h` : "", rest || !hours ? `${rest} min` : ""].filter(Boolean).join(" ");
 }
 
-export function removeStrike(client: Client, prefs: Prefs): Client {
-  const strikes = Math.max(0, client.strikes - 1);
-  return { ...client, strikes, fine: strikes >= prefs.strikes ? client.fine : 0 };
+/** Explica un strike: qué clase era, cuándo canceló y cuál era la hora límite. */
+export function lateReason(item: Pick<DemoClass, "name" | "start">, at: string, prefs: Prefs, verb = "Canceló") {
+  const minutes = (item.start.getTime() - new Date(at).getTime()) / 60000;
+  const limit = new Date(item.start.getTime() - prefs.cancelHours * 3600000);
+  return `${item.name} del ${item.start.toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long" })}, ${dot(clock(item.start))} ${verb} a las ${clock(new Date(at))}, ${minutes < 0 ? "cuando ya había empezado" : `${span(minutes)} antes`}. El límite era a las ${clock(limit)}`;
 }
+
+/** Cancelar tarde: pierde la clase y suma un strike. Al llegar al límite se le pone la multa. */
+export function addStrike(client: Client, prefs: Prefs, item: DemoClass, at: string): Client {
+  const strikes = client.strikes + 1;
+  const events: ClientEvent[] = [...client.events, { at, kind: "strike", text: lateReason(item, at, prefs) }];
+  if (strikes < prefs.strikes) return { ...client, strikes, events };
+  return { ...client, strikes, fine: prefs.fine, events: [...events, { at, kind: "fine", text: `Multa de $${prefs.fine} por juntar ${strikes} strikes` }] };
+}
+
+/** Solo administración, y siempre queda el motivo en la bitácora. */
+export function forgiveStrike(state: Admin, id: string, reason: string): Admin {
+  const client = state.clients.find((item) => item.id === id)!;
+  const strikes = Math.max(0, client.strikes - 1);
+  const event: ClientEvent = { at: new Date().toISOString(), kind: "forgiven", text: `Administración quitó 1 strike: ${reason}` };
+  const next = { ...client, strikes, fine: strikes >= state.prefs.strikes ? client.fine : 0, events: [...client.events, event] };
+  return audit({ ...state, clients: state.clients.map((item) => (item.id === id ? next : item)) }, `Quitó 1 strike a ${client.name}`, reason);
+}
+
+export const audit = (state: Admin, text: string, reason: string): Admin => ({ ...state, audit: [{ id: uid(), at: new Date().toISOString(), text, reason }, ...state.audit] });
 
 export function payFine(state: Admin, client: Client, method: Method): Admin {
   const sale: Sale = { id: uid(), at: new Date().toISOString(), clientId: client.id, client: client.name, items: [{ kind: "fine", ref: "fine", label: FINE_LABEL, qty: 1, price: client.fine }], discount: 0, total: client.fine, method, paid: true };
-  return { ...state, sales: [...state.sales, sale], clients: state.clients.map((item) => (item.id === client.id ? { ...item, strikes: 0, fine: 0 } : item)) };
+  return { ...state, sales: [...state.sales, sale], clients: state.clients.map((item) => (item.id === client.id ? { ...item, strikes: 0, fine: 0, events: [...item.events, { at: sale.at, kind: "paid", text: `Pagó la multa de $${client.fine}. Vuelve a cero strikes` }] } : item)) };
 }
 
 /** Al venderle un plan, se cobran las clases que tomó sin tener uno. */
@@ -362,7 +414,7 @@ export function roomOf(state: Admin, app: AppData, item: DemoClass) {
 
   const now = new Date();
   const cancels: Cancel[] = [
-    ...sampleCancels(item).filter((cancel) => new Date(cancel.at) <= now),
+    ...sampleCancels(item).filter((cancel) => cancel.at <= state.seededAt),
     ...room.cancels,
     ...app.cancels.filter((cancel) => cancel.key === item.key).map((cancel) => ({ ...cancel, name: `${app.user || "Tú"} (tú)`, clientId: null })),
   ].sort((a, b) => b.at.localeCompare(a.at));

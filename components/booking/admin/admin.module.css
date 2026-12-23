@@ -219,3 +219,40 @@ textarea.field { padding-block: 12px; resize: vertical; }
 .checkbox input { width: 24px; height: 24px; accent-color: var(--green); }
 .coach > button { grid-column: 3; grid-row: 1; min-width: 96px; font-size: 18px; }
 @media (min-width: 900px) { .coach > button { grid-column: 4; } }
+
+/* Bitácora */
+.clock { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px 16px; margin-bottom: 22px; border-radius: 20px; padding: 16px 18px; background: var(--card); }
+.clock dl { display: flex; gap: 26px; }
+.clock dt { font-size: 15px; color: var(--soft); }
+.clock dd { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; white-space: nowrap; }
+.clock > .hint { grid-column: 1 / -1; }
+.clock .hint[data-late="true"] { color: #ffaaa3; }
+.clock > .main { min-height: 54px; }
+.confirm { display: flex; grid-column: 1 / -1; flex-wrap: wrap; align-items: center; gap: 8px; }
+.confirm p { width: 100%; font-size: 17px; line-height: 1.4; }
+.clock .plain { background: #2a2a2e; }
+.log { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 8px 14px; padding: 14px 0; }
+.log > div { display: flex; grid-column: 1 / -1; flex-direction: column; gap: 2px; }
+.log strong { font-size: 18px; font-weight: 600; }
+.log span:not(.tag) { font-size: 15px; color: var(--soft); }
+.log p span { display: block; }
+.log .tag { justify-self: start; }
+.log button { justify-self: end; }
+.steps { display: grid; gap: 8px; margin: 6px 0 14px; }
+.steps li { display: flex; align-items: center; gap: 12px; border: 0 !important; }
+.steps b { display: flex; width: 34px; height: 34px; flex: none; align-items: center; justify-content: center; border-radius: 50%; background: #4d1a17; font-weight: 600; color: #ffaaa3; }
+.standing { padding: 4px 0 14px; }
+.standing .coach { grid-template-columns: 48px 1fr auto; }
+.standing > .hint { margin: 2px 0 10px; }
+.event { display: flex; align-items: flex-start; gap: 12px; padding: 13px 0; }
+.event p { min-width: 0; line-height: 1.4; }
+.event small { display: block; margin-top: 2px; font-size: 15px; color: var(--soft); }
+@media (min-width: 900px) {
+  .log { grid-template-columns: 1fr 120px 120px 130px auto; }
+  .log > div { grid-column: auto; }
+  .steps { grid-template-columns: repeat(3, 1fr); }
+}
+@media (max-width: 599px) {
+  .standing .coach { grid-template-columns: 48px 1fr; }
+  .standing .tag { grid-column: 2; justify-self: start; }
+}

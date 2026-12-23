@@ -4,9 +4,9 @@ import { useState } from "react";
 import { Download, HeartPulse, Plus } from "lucide-react";
 import { toast } from "sonner";
 
-import { METHODS, daysTo, downloadCSV, payFine, planName, removeStrike, statusOf, toggleFreeze, uid, when, type Client } from "@/lib/admin-demo";
+import { METHODS, daysTo, downloadCSV, forgiveStrike, payFine, planName, statusOf, toggleFreeze, uid, when, type Client } from "@/lib/admin-demo";
 import { money, shortDate } from "@/lib/booking-plans";
-import { Panel, SearchBox, Tabs, Tag, editClient, plain, type ViewProps } from "./shared";
+import { Panel, EventList, SearchBox, Tabs, Tag, editClient, plain, type ViewProps } from "./shared";
 import s from "./admin.module.css";
 
 const FILTERS = ["Todos", "Activo", "Por vencer", "Vencido", "Multa", "Debe", "Congelado", "Sin venir"] as const;
@@ -91,12 +91,27 @@ export function Clients({ state, update, go, sales, owner }: ViewProps) {
             <button type="button" className={s.main} onClick={() => go("Vender", open.id)}>Vender plan</button>
             {open.left !== null && <button type="button" className={s.plain} onClick={() => edit({ left: open.left! + 1 })}>Regalar 1 clase</button>}
             {open.planId && <button type="button" className={s.plain} onClick={() => edit({ expires: new Date(new Date(open.expires).getTime() + 7 * DAY).toISOString() })}>Dar 7 días más</button>}
-            {owner && open.strikes > 0 && <button type="button" className={s.plain} onClick={() => update((current) => editClient(current, open.id, (client) => removeStrike(client, current.prefs)))}>Perdonar 1 strike</button>}
             {open.planId && <button type="button" className={s.plain} onClick={freeze}>{open.frozen ? "Reactivar" : "Congelar"}</button>}
           </div>
           <label className={s.label}>Notas del equipo
             <textarea className={s.field} rows={3} value={open.note} onChange={(event) => edit({ note: event.target.value })} />
           </label>
+          <h3>Strikes y multas</h3>
+          <EventList events={open.events} />
+          {owner && open.strikes > 0 && (
+            <form className={s.inline} onSubmit={(event) => {
+              event.preventDefault();
+              const form = event.currentTarget;
+              const reason = String(new FormData(form).get("reason")).trim();
+              if (!reason) return;
+              update((current) => forgiveStrike(current, open.id, reason));
+              form.reset();
+              toast.success("Se quitó 1 strike y quedó en la bitácora");
+            }}>
+              <input className={s.field} name="reason" required aria-label="Motivo para quitar un strike" placeholder="Motivo" autoComplete="off" />
+              <button type="submit" className={s.plain}>Quitar 1 strike</button>
+            </form>
+          )}
           <h3>Compras del mes</h3>
           {history.length ? (
             <ul className={s.rows}>{history.map((sale) => <li key={sale.id} className={s.line}><span>{sale.items.map((item) => item.label).join(", ")}<small>{when(sale.at)}, {sale.method.toLowerCase()}</small></span><b>{money(sale.total)}</b></li>)}</ul>
@@ -114,7 +129,7 @@ export function Clients({ state, update, go, sales, owner }: ViewProps) {
               const name = String(data.get("name")).trim();
               if (!name) return;
               const now = new Date().toISOString();
-              const client: Client = { id: uid(), name, phone: String(data.get("phone")), planId: null, left: 0, expires: now, frozen: false, away: 0, visits: 0, debt: 0, strikes: 0, fine: 0, waiver: false, care: String(data.get("care")).trim(), emergency: String(data.get("emergency")).trim(), note: "", joined: now };
+              const client: Client = { id: uid(), name, phone: String(data.get("phone")), planId: null, left: 0, expires: now, frozen: false, away: 0, visits: 0, debt: 0, strikes: 0, fine: 0, events: [], waiver: false, care: String(data.get("care")).trim(), emergency: String(data.get("emergency")).trim(), note: "", joined: now };
               update((current) => ({ ...current, clients: [client, ...current.clients] }));
               setAdding(false);
               setOpenId(client.id);

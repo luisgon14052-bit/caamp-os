@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import { addStrike, isActive, isLate, roomOf, statusOf, uid, type Admin, type Client, type Room, type Seat } from "@/lib/admin-demo";
 import { ROWS, SPOTS, clock, dayLabel, endOf, type DemoClass } from "@/lib/booking-demo";
+import { ClassClock } from "./log";
 import { Panel, SearchBox, Tag, editClient, plain, type ViewProps } from "./shared";
 import s from "./admin.module.css";
 
@@ -13,7 +14,7 @@ const credit = (state: Admin, id: string, amount: number) =>
   editClient(state, id, (client) => (client.left === null ? client : { ...client, left: Math.max(0, client.left + amount) }));
 const canUse = (client: Client) => isActive(client) && !client.frozen && !client.fine;
 
-export function Rooms({ state, update, app, days, desk, go }: ViewProps) {
+export function Rooms({ state, update, app, days, desk, go, owner }: ViewProps) {
   const [day, setDay] = useState(() => Math.max(0, days.findIndex((item) => item.classes.some((other) => endOf(other) > new Date()))));
   const [key, setKey] = useState<string | null>(null);
   const [asking, setAsking] = useState<number | null>(null);
@@ -38,7 +39,8 @@ export function Rooms({ state, update, app, days, desk, go }: ViewProps) {
   const free = ROWS.flat().filter((spot) => !seats.some((seat) => seat.spot === spot));
   const inside = new Set([...seats.map((seat) => seat.client?.id), ...room.wait]);
   const setRoom = (current: Admin, change: Partial<Room>): Admin => ({ ...current, rooms: { ...current.rooms, [item.key]: { ...room, ...change } } });
-  const undo = { action: { label: "Deshacer", onClick: () => update(() => state) } };
+  // Solo devuelve lo de esta clase y sus clientes, para no borrar la bitácora.
+  const undo = { action: { label: "Deshacer", onClick: () => update((current) => ({ ...current, clients: state.clients, rooms: { ...current.rooms, [item!.key]: room } })) } };
   const touched = seats.find((seat) => seat.spot === last);
   const late = isLate(item.start, state.prefs.cancelHours);
 
@@ -67,13 +69,13 @@ export function Rooms({ state, update, app, days, desk, go }: ViewProps) {
         added: next ? [...added, { spot: seat.spot, clientId: next.id, paid: true }] : added,
         wait: next ? room.wait.filter((id) => id !== next.id) : room.wait,
       });
-      if (seat.client && late) result = editClient(result, seat.client.id, (client) => addStrike(client, current.prefs));
+      if (seat.client && late) result = editClient(result, seat.client.id, (client) => addStrike(client, current.prefs, item!, new Date().toISOString()));
       else if (seat.client && seat.paid) result = credit(result, seat.client.id, 1);
       return next ? credit(result, next.id, -1) : result;
     });
     clear();
     const outcome = !late ? "Se le devolvió su clase" : strikes >= state.prefs.strikes ? `Llegó a ${strikes} strikes: multa de $${state.prefs.fine}` : `Lleva ${strikes} ${strikes === 1 ? "strike" : "strikes"}`;
-    toast.success(`${seat.name} canceló. ${outcome}.${next ? ` Entró ${next.name} de la lista de espera.` : ""}`, undo);
+    toast.success(`${seat.name} canceló. ${outcome}.${next ? ` Entró ${next.name} de la lista de espera.` : ""}`, late && !owner ? undefined : undo);
   }
 
   function toggle(spot: number) {
@@ -106,6 +108,8 @@ export function Rooms({ state, update, app, days, desk, go }: ViewProps) {
             <h2>{item.name}, {clock(item.start)}</h2>
             <p><b>{room.here.length}</b> de {seats.length} llegaron</p>
           </div>
+
+          <ClassClock key={`clock-${item.key}`} item={item} state={state} update={update} desk={desk} />
 
           <div className={s.map}>
             {ROWS.map((row) => (
@@ -228,7 +232,7 @@ function AddPerson({ clients, spot, onAdd, onClose }: { clients: Client[]; spot:
           const read = (name: string) => String(data.get(name) ?? "").trim();
           if (!read("name")) return;
           const now = new Date().toISOString();
-          onAdd({ id: uid(), name: read("name"), phone: read("phone"), planId: null, left: 0, expires: now, frozen: false, away: 0, visits: 0, debt: 0, strikes: 0, fine: 0, waiver: data.get("waiver") === "on", care: read("care"), emergency: read("emergency"), note: "", joined: now }, spot, true);
+          onAdd({ id: uid(), name: read("name"), phone: read("phone"), planId: null, left: 0, expires: now, frozen: false, away: 0, visits: 0, debt: 0, strikes: 0, fine: 0, events: [], waiver: data.get("waiver") === "on", care: read("care"), emergency: read("emergency"), note: "", joined: now }, spot, true);
         }}>
           <p className={s.hint}>Es una demo: usa datos inventados.</p>
           <label className={s.label}>Nombre y apellido<input className={s.field} name="name" required autoComplete="off" defaultValue={text} /></label>

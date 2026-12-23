@@ -142,13 +142,14 @@ function Rules({ state, update }: ViewProps) {
     { key: "cancelHours", label: "Horas antes para cancelar sin penalización", max: 48 },
     { key: "strikes", label: "Strikes para la multa", max: 10 },
     { key: "fine", label: "Multa en pesos", max: 5000 },
+    { key: "grace", label: "Minutos de tolerancia para que el coach empiece (ejemplo)", max: 15 },
   ] as const;
   return (
     <>
       <p className={s.hint}>Quien cancela con menos de {prefs.cancelHours} horas pierde la clase y lleva un strike. Con {prefs.strikes} strikes paga {money(prefs.fine)} y no puede reservar hasta pagarlos.</p>
       <div className={s.form}>
         {fields.map(({ key, label, max }) => (
-          <label key={key} className={s.label}>{label}<input className={s.field} type="number" min="1" max={max} inputMode="numeric" value={prefs[key] || ""} onChange={(event) => set({ [key]: Math.min(max, Number(event.target.value)) })} onBlur={() => prefs[key] || set({ [key]: 1 })} /></label>
+          <label key={key} className={s.label}>{label}<input className={s.field} type="number" min={key === "grace" ? 0 : 1} max={max} inputMode="numeric" value={prefs[key] || (key === "grace" ? 0 : "")} onChange={(event) => set({ [key]: Math.min(max, Number(event.target.value)) })} onBlur={() => prefs[key] || key === "grace" || set({ [key]: 1 })} /></label>
         ))}
         <label className={s.label}>Bono por clase llena, por coach (ejemplo)<input className={s.field} type="number" min="0" inputMode="numeric" value={state.bonus || ""} placeholder="0" onChange={(event) => update((current) => ({ ...current, bonus: Math.max(0, Number(event.target.value)) }))} /></label>
       </div>

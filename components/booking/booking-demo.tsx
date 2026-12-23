@@ -17,10 +17,11 @@ import {
 } from "@/lib/booking-demo";
 import { buy, duration, money, pickPlan, planOf, plural, type OwnedPlan, type Plan } from "@/lib/booking-plans";
 import { toISODate } from "@/lib/dates";
-import { isLate, loadPrefs, type AppCancel, type Prefs } from "@/lib/admin-demo";
+import { isLate, lateReason, loadPrefs, type AppCancel, type Prefs } from "@/lib/admin-demo";
 import { rememberMe } from "@/lib/demo-people";
 import { CoachView } from "./coach-view";
 import { Onboarding } from "./onboarding";
+import { StrikeHistory } from "./strike-history";
 import { PassSheet, Profile, totalClasses, type CheckIn } from "./profile";
 import { Checkout, CountUp, Shop } from "./shop";
 import s from "./booking-demo.module.css";
@@ -68,7 +69,7 @@ export function BookingDemo() {
   const [saved, setSaved] = useState<Saved>(EMPTY);
   const { bookings, owned, checkIns, user, strikes } = saved;
   const [all, setAll] = useState<DemoClass[]>([]);
-  const [prefs, setPrefs] = useState<Prefs>({ cancelHours: 3, strikes: 3, fine: 300, autoWait: true });
+  const [prefs, setPrefs] = useState<Prefs>({ cancelHours: 3, strikes: 3, fine: 300, autoWait: true, grace: 2 });
   const [asking, setAsking] = useState<string | null>(null);
   const blocked = strikes >= prefs.strikes;
   const [hello, setHello] = useState<{ name: string; isNew: boolean; closing: boolean } | null>(null);
@@ -143,10 +144,11 @@ export function BookingDemo() {
   function cancel(item: DemoClass) {
     const { [item.key]: removed, ...rest } = bookings;
     const late = isLate(item.start, prefs.cancelHours);
+    const at = new Date().toISOString();
     save({
       bookings: rest,
       owned: late ? owned : owned.map((p) => (p.uid === removed.plan && p.left !== null ? { ...p, left: p.left + 1 } : p)),
-      cancels: [...saved.cancels, { key: item.key, spot: removed.spot, at: new Date().toISOString(), late }],
+      cancels: [...saved.cancels, { key: item.key, spot: removed.spot, at, late, reason: late ? lateReason(item, at, prefs, "Cancelaste") : undefined }],
       strikes: strikes + (late ? 1 : 0),
     });
     setAsking(null);
@@ -301,6 +303,8 @@ export function BookingDemo() {
                 upcoming={mine}
                 owned={owned}
                 checkIns={checkIns}
+                history={<StrikeHistory cancels={saved.cancels} fines={saved.fines} prefs={prefs} />}
+                strikes={`${strikes} de ${prefs.strikes}`}
                 userName={user ?? ""}
                 onCoach={() => setRole("coach")}
                 onLogout={() => {
@@ -318,7 +322,8 @@ export function BookingDemo() {
                   <div className={s.strikes} data-blocked={blocked}>
                     <strong>{blocked ? `Debes una multa de ${money(prefs.fine)}` : `Llevas ${strikes} de ${prefs.strikes} strikes`}</strong>
                     <p>{blocked ? `Juntaste ${strikes} cancelaciones tardías. No puedes reservar hasta pagarla.` : `Es por cancelar con menos de ${prefs.cancelHours} horas. Con ${prefs.strikes} hay una multa de ${money(prefs.fine)}.`}</p>
-                    {blocked ? <button type="button" onClick={() => save({ strikes: 0, fines: [...saved.fines, { at: new Date().toISOString(), amount: prefs.fine }] })}>Simular pago de {money(prefs.fine)}</button> : null}
+                    {blocked ? <button type="button" onClick={() => save({ strikes: 0, fines: [...saved.fines, { at: new Date().toISOString(), amount: prefs.fine }] })}>Simular pago de {money(prefs.fine)}</button> : <button type="button" onClick={() => goTo("profile")}>Ver por qué</button>}
+                    {blocked ? <StrikeHistory cancels={saved.cancels} fines={saved.fines} prefs={prefs} /> : null}
                   </div>
                 ) : null}
                 {mine.length === 0 ? <p className={s.note}>Todavía no reservas. Elige una clase y aparta tu lugar.</p> : null}

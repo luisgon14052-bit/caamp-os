@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ChevronRight, QrCode, X } from "lucide-react";
 
@@ -34,6 +34,8 @@ type ProfileProps = {
   upcoming: DemoClass[];
   owned: OwnedPlan[];
   checkIns: CheckIn[];
+  history: ReactNode;
+  strikes: string;
   userName: string;
   onLogout: () => void;
   onCoach: () => void;
@@ -42,7 +44,7 @@ type ProfileProps = {
   onShop: () => void;
 };
 
-export function Profile({ coaches, upcoming, owned, checkIns, userName, onLogout, onCoach, onPass, onBookings, onShop }: ProfileProps) {
+export function Profile({ coaches, upcoming, owned, checkIns, history, strikes, userName, onLogout, onCoach, onPass, onBookings, onShop }: ProfileProps) {
   const { email } = useAccount();
   const [staffName, setName] = useState("");
   const name = userName || staffName;
@@ -107,6 +109,11 @@ export function Profile({ coaches, upcoming, owned, checkIns, userName, onLogout
             </div>
           ))}
         </div>
+      </section>
+
+      <section className={s.block}>
+        <h3>Strikes: {strikes}</h3>
+        {history}
       </section>
 
       <section className={s.block}>

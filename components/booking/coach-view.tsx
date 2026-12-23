@@ -5,6 +5,8 @@ import { HeartPulse, Star } from "lucide-react";
 
 import { FREQUENT, loadAdmin, loadApp, payRows, roomOf, visitsWith, type Admin, type AppData } from "@/lib/admin-demo";
 import { ROWS, SPOTS, clock, dayLabel, endOf, fortnight, inFortnight, type DemoClass } from "@/lib/booking-demo";
+import { STEPS, coachStatus, delayOf, isPenalty, logOf, penalties } from "@/lib/class-log";
+import { hash } from "@/lib/demo-people";
 import { money } from "@/lib/booking-plans";
 import { toISODate } from "@/lib/dates";
 import { cancelTime } from "./admin/rooms";
@@ -16,7 +18,7 @@ export function CoachView({ classes, all, onClient }: Props) {
   const [{ state, app }, setData] = useState<{ state: Admin; app: AppData }>(() => ({ state: loadAdmin(all), app: loadApp() }));
   const upcoming = classes.filter((item) => endOf(item) > new Date() && item.coaches.length);
   const [coachId, setCoachId] = useState(() => (upcoming.find((item) => app.bookings[item.key]) ?? upcoming[0] ?? all[0])?.coaches[0]?.id);
-  const [tab, setTab] = useState<"classes" | "pay">("classes");
+  const [tab, setTab] = useState<"classes" | "pay" | "me">("classes");
 
   // El check-in de front desk en otra pestaña se refleja aquí.
   useEffect(() => {
@@ -50,11 +52,14 @@ export function CoachView({ classes, all, onClient }: Props) {
         </span>
       </div>
       <div className={s.switcher} role="group" aria-label="Sección">
-        <button type="button" aria-pressed={tab === "classes"} onClick={() => setTab("classes")}>Mis clases</button>
-        <button type="button" aria-pressed={tab === "pay"} onClick={() => setTab("pay")}>Mi quincena</button>
+        <button type="button" aria-pressed={tab === "classes"} onClick={() => setTab("classes")}>Clases</button>
+        <button type="button" aria-pressed={tab === "pay"} onClick={() => setTab("pay")}>Quincena</button>
+        <button type="button" aria-pressed={tab === "me"} onClick={() => setTab("me")}>Perfil</button>
       </div>
       {tab === "classes" ? (
         <Classes key={coach.id} state={state} app={app} coachId={String(coach.id)} agenda={upcoming.filter((item) => item.coaches.some((other) => other.id === coach.id))} />
+      ) : tab === "me" ? (
+        <Me key={coach.id} state={state} app={app} coachId={String(coach.id)} all={all} />
       ) : (
         <Pay key={coach.id} state={state} app={app} coachId={String(coach.id)} all={all} />
       )}
@@ -221,6 +226,74 @@ function Pay({ state, app, coachId, all }: SectionProps & { all: DemoClass[] }) 
         ))}
       </div>
       <p className={s.fine}>Estimado. La tarifa, el bono y la asistencia son de ejemplo; el pago final lo confirma administración.</p>
+    </section>
+  );
+}
+
+function Me({ state, app, coachId, all }: SectionProps & { all: DemoClass[] }) {
+  const now = new Date();
+  const rows = payRows(state, app, all, coachId).filter((row) => row.ended);
+  const month = rows.filter((row) => row.item.start.getMonth() === now.getMonth() && row.item.start.getFullYear() === now.getFullYear());
+  const period = fortnight();
+  const current = rows.filter((row) => inFortnight(row.item, period));
+  // Antes de la quincena pasada no hay historial: ese tramo del total es de ejemplo.
+  const total = 120 + (hash(coachId) % 280) + rows.length;
+  const status = coachStatus(state, all, coachId);
+  const list = penalties(state, all, coachId, period);
+
+  return (
+    <section className={s.classPanel}>
+      <p className={s.soft} style={{ marginTop: 26 }}>Clases que has dado en CAAMP</p>
+      <p className={s.earned}>{total}</p>
+      <dl className={s.payFacts}>
+        <div><dt>Este mes</dt><dd>{month.length}</dd></div>
+        <div><dt>Esta quincena</dt><dd>{current.length}</dd></div>
+        <div><dt>Llenas este mes</dt><dd>{month.filter((row) => row.full).length}</dd></div>
+        <div><dt>Lugares ocupados este mes</dt><dd>{month.reduce((sum, row) => sum + row.seats, 0)}</dd></div>
+      </dl>
+
+      <div className={s.people}>
+        <h3>Puntualidad</h3>
+        <div className={s.standing} data-level={status.level}>
+          <strong>{status.title}</strong>
+          <p>{status.detail}</p>
+        </div>
+        <ol className={s.ladder}>
+          {STEPS.map((step, index) => <li key={step} data-on={list.length > index}><b>{index + 1}</b>{step}</li>)}
+        </ol>
+        <p className={s.soft}>Cuenta empezar más de {state.prefs.grace} {state.prefs.grace === 1 ? "minuto" : "minutos"} tarde. Vuelve a cero cada quincena.</p>
+        {list.length > 0 && (
+          <ul className={s.history}>
+            {list.map((penalty, index) => (
+              <li key={penalty.item.key} data-kind="fine">
+                <strong>Penalización {index + 1}</strong>
+                <p>{penalty.item.name}, {penalty.item.start.toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long" })}. Era a las {clock(penalty.item.start)} y empezó a las {clock(new Date(penalty.at))}, {penalty.delay} {penalty.delay === 1 ? "minuto" : "minutos"} tarde.</p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      <div className={s.people}>
+        <h3>Mi bitácora, {period.label}</h3>
+        {!current.length && <p className={s.soft}>Todavía no das clases en esta quincena.</p>}
+        <ul>
+          {[...current].reverse().map(({ item }) => {
+            const log = logOf(state, item);
+            const late = isPenalty(state, item, log) && !log.forgiven.includes(coachId);
+            return (
+              <li key={item.key}>
+                <div>
+                  <strong>{item.start.toLocaleDateString("es-MX", { weekday: "short", day: "numeric" }).replace(".", "")}, {clock(item.start)}</strong>
+                  <small>{log.start ? `Inició ${clock(new Date(log.start))}` : "Sin inicio"}, {log.end ? `finalizó ${clock(new Date(log.end))}` : "sin fin"}</small>
+                </div>
+                <span data-late={late || (log.start ? undefined : false)}>{!log.start ? "Falta" : late ? `${delayOf(item, log)} min tarde` : "A tiempo"}</span>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+      <p className={s.fine}>El total incluye clases de ejemplo. Los horarios los registra front desk y solo administración los corrige.</p>
     </section>
   );
 }

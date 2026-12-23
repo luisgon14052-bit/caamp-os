@@ -3,8 +3,9 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { Search, X } from "lucide-react";
 
-import type { Admin, AppData, Client, Sale, Section, Status } from "@/lib/admin-demo";
+import { when, type Admin, type AppData, type Client, type ClientEvent, type Sale, type Section, type Status } from "@/lib/admin-demo";
 import type { DemoClass, DemoDay } from "@/lib/booking-demo";
+import { dot } from "@/lib/dates";
 import s from "./admin.module.css";
 
 export type ViewProps = {
@@ -32,8 +33,20 @@ export const editClient = (state: Admin, id: string, change: (client: Client) =>
   clients: state.clients.map((client) => (client.id === id ? change(client) : client)),
 });
 
-export function Tag({ status }: { status: Status }) {
-  return <span className={s.tag} data-status={status}>{status}</span>;
+const EVENT = { strike: "Strike", fine: "Multa", paid: "Pagada", forgiven: "Quitado" };
+export function EventList({ events }: { events: ClientEvent[] }) {
+  if (!events.length) return <p className={s.hint}>Sin strikes ni multas.</p>;
+  return (
+    <ul className={s.rows}>
+      {[...events].reverse().map((event, index) => (
+        <li key={index} className={s.event}><Tag status={event.kind === "strike" ? "Por vencer" : event.kind === "fine" ? "Multa" : "Activo"}>{EVENT[event.kind]}</Tag><p>{dot(event.text)}<small>{when(event.at)}</small></p></li>
+      ))}
+    </ul>
+  );
+}
+
+export function Tag({ status, children }: { status: Status; children?: ReactNode }) {
+  return <span className={s.tag} data-status={status}>{children ?? status}</span>;
 }
 
 export function Tabs<T extends string>({ label, options, value, onChange }: { label: string; options: readonly T[]; value: T; onChange: (value: T) => void }) {

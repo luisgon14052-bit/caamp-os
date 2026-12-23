@@ -241,7 +241,7 @@
 .coachTop label { display: flex; min-width: 0; flex-direction: column; font-size: 15px; }
 .coachTop select { max-width: 100%; border: 0; padding: 0; background: #000; font: inherit; font-size: 36px; font-weight: 800; letter-spacing: -0.02em; color: #fff; }
 .coachTop option { font-size: 16px; font-weight: 500; }
-.switcher { display: grid; grid-template-columns: 1fr 1fr; margin-top: 18px; border-radius: 18px; padding: 4px; background: var(--card); }
+.switcher { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 18px; border-radius: 18px; padding: 4px; background: var(--card); }
 .switcher button { min-height: 46px; border-radius: 14px; font-weight: 600; color: var(--soft); transition: background 0.25s, color 0.25s; }
 .switcher button[aria-pressed="true"] { background: #38383c; color: #fff; }
 .regulars { margin-top: 26px; border-radius: 24px; padding: 18px; background: var(--green); color: #000; animation: rise 0.6s 0.1s var(--out) both; }
@@ -281,6 +281,24 @@
 .strikes strong { font-size: 20px; font-weight: 600; }
 .strikes p { margin-top: 4px; font-size: 16px; line-height: 1.4; }
 .strikes button { width: 100%; min-height: 50px; margin-top: 14px; border-radius: 25px; background: #fff; font-weight: 600; color: #000; }
+.history { margin-top: 12px; }
+.history li, .people .history li { display: block; border-top: 1px solid #ffffff24; padding: 12px 0; }
+.history li:last-child { padding-bottom: 0; }
+.history strong { font-size: 17px; font-weight: 600; color: #ffce73; }
+.history li[data-kind="fine"] strong { color: #ff9c93; }
+.history li[data-kind="paid"] strong { color: #5fe896; }
+.history li p, .people .history li p { margin-top: 2px; font-size: 16px; line-height: 1.4; color: #e4e4e7; }
+.history small { font-size: 15px; color: #b4b4b9; }
+.standing { border-radius: 20px; padding: 17px; background: #0c3b20; }
+.standing[data-level="1"] { background: #3b2a0a; }
+.standing[data-level="2"], .standing[data-level="3"] { background: #4d1a17; }
+.standing strong { font-size: 21px; }
+.standing p { margin-top: 3px; font-size: 16px; line-height: 1.4; }
+.people .ladder li { min-height: 46px; gap: 12px; border: 0; padding: 6px 0; font-size: 16px; color: var(--soft); }
+.people .ladder { margin: 12px 0; }
+.people .ladder li > b { align-self: center; }
+.people .ladder li[data-on="true"] { color: #fff; }
+.people .ladder li[data-on="true"] > b { background: #ff6b60; color: #000; }
 .askCancel { display: flex; flex-wrap: wrap; gap: 8px; }
 .askCancel p { width: 100%; color: #ffce73; }
 .askCancel button { min-height: 48px; flex: 1; border-radius: 24px; background: #38383c; font-weight: 600; }

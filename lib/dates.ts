@@ -15,6 +15,9 @@ export function toISODate(date: Date) {
   ).padStart(2, "0")}`;
 }
 
+/** Punto final, sin duplicarlo después de "p.m." */
+export const dot = (text: string) => (text.endsWith(".") ? text : `${text}.`);
+
 export function addDays(date: Date, days: number) {
   const next = new Date(date);
   next.setDate(next.getDate() + days);
