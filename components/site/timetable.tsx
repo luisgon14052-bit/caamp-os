@@ -27,7 +27,8 @@ export function Timetable({ days }: { days: DemoDay[] }) {
           ))}
         </div>
         {day ? <h3>{dayLabel(day.date)}</h3> : null}
-        <ul>
+        {/* Reserva el alto del día con más clases, para que nada brinque al cambiar de día */}
+        <ul style={{ minHeight: Math.max(1, ...days.map((item) => item.classes.length)) * 83 }}>
           {classes.map((item) => (
             <li key={item.key} data-past={item.start.getTime() < now || undefined}>
               <time>{clock(item.start)}</time>
