@@ -138,16 +138,21 @@ function Coupons({ state, update }: ViewProps) {
 function Rules({ state, update }: ViewProps) {
   const { prefs } = state;
   const set = (change: Partial<typeof prefs>) => update((current) => ({ ...current, prefs: { ...current.prefs, ...change } }));
+  const fields = [
+    { key: "cancelHours", label: "Horas antes para cancelar sin penalización", max: 48 },
+    { key: "strikes", label: "Strikes para la multa", max: 10 },
+    { key: "fine", label: "Multa en pesos", max: 5000 },
+  ] as const;
   return (
     <>
-      <p className={s.hint}>Valores de ejemplo. Las horas para cancelar todavía no se aplican en la vista de cliente.</p>
+      <p className={s.hint}>Quien cancela con menos de {prefs.cancelHours} horas pierde la clase y lleva un strike. Con {prefs.strikes} strikes paga {money(prefs.fine)} y no puede reservar hasta pagarlos.</p>
       <div className={s.form}>
-        <label className={s.label}>Horas antes para cancelar<input className={s.field} type="number" min="0" max="48" inputMode="numeric" value={prefs.cancelHours} onChange={(event) => set({ cancelHours: Number(event.target.value) })} /></label>
-        <label className={s.label}>Horas antes, clases de la mañana<input className={s.field} type="number" min="0" max="48" inputMode="numeric" value={prefs.earlyHours} onChange={(event) => set({ earlyHours: Number(event.target.value) })} /></label>
+        {fields.map(({ key, label, max }) => (
+          <label key={key} className={s.label}>{label}<input className={s.field} type="number" min="1" max={max} inputMode="numeric" value={prefs[key] || ""} onChange={(event) => set({ [key]: Math.min(max, Number(event.target.value)) })} onBlur={() => prefs[key] || set({ [key]: 1 })} /></label>
+        ))}
+        <label className={s.label}>Bono por clase llena, por coach (ejemplo)<input className={s.field} type="number" min="0" inputMode="numeric" value={state.bonus || ""} placeholder="0" onChange={(event) => update((current) => ({ ...current, bonus: Math.max(0, Number(event.target.value)) }))} /></label>
       </div>
-      <Switch checked={prefs.refund} onChange={(refund) => set({ refund })}>Devolver la clase al cancelar<small>Aplica cuando recepción cancela una reserva.</small></Switch>
-      <Switch checked={prefs.autoWait} onChange={(autoWait) => set({ autoWait })}>Lista de espera automática<small>Al liberarse un lugar entra la siguiente persona.</small></Switch>
-      <Switch checked={prefs.payLater} onChange={(payLater) => set({ payLater })}>Permitir pagar al llegar<small>Deja reservar sin plan vigente y lo marca en la lista.</small></Switch>
+      <Switch checked={prefs.autoWait} onChange={(autoWait) => set({ autoWait })}>Lista de espera automática<small>Al liberarse un lugar entra la primera persona con plan vigente.</small></Switch>
     </>
   );
 }
@@ -178,15 +183,15 @@ function Team({ state, update }: ViewProps) {
   return (
     <>
       <h2>Qué puede ver cada quien</h2>
-      <p className={s.hint}>Pruébalo con &quot;Ver como&quot;, arriba. El dueño siempre ve todo.</p>
+      <p className={s.hint}>Pruébalo con &quot;Ver como&quot;, arriba. El dueño siempre ve todo. Los coaches nunca hacen check-in.</p>
       <table className={s.access}>
-        <thead><tr><th scope="col">Sección</th><th scope="col">Recepción</th><th scope="col">Coach</th></tr></thead>
+        <thead><tr><th scope="col">Sección</th><th scope="col">Front desk</th><th scope="col">Coach</th></tr></thead>
         <tbody>
           {SECTIONS.filter((section) => section !== "Ajustes").map((section) => (
             <tr key={section}>
               <th scope="row">{section}</th>
               {(["Recepción", "Coach"] as const).map((role) => (
-                <td key={role}><input type="checkbox" aria-label={`${role} ve ${section}`} checked={state.access[role].includes(section)} onChange={(event) => toggle(role, section, event.target.checked)} /></td>
+                <td key={role}><input type="checkbox" aria-label={`${role === "Coach" ? role : "Front desk"} ve ${section}`} checked={state.access[role].includes(section)} onChange={(event) => toggle(role, section, event.target.checked)} /></td>
               ))}
             </tr>
           ))}
@@ -199,7 +204,7 @@ function Team({ state, update }: ViewProps) {
             <span>{member.name}</span>
             {member.role === "Dueño" ? <b>Dueño</b> : (
               <select className={s.field} aria-label={`Puesto de ${member.name}`} value={member.role} onChange={(event) => update((current) => ({ ...current, staff: current.staff.map((other) => (other.id === member.id ? { ...other, role: event.target.value as RoleName } : other)) }))}>
-                <option>Recepción</option><option>Coach</option>
+                <option value="Recepción">Front desk</option><option>Coach</option>
               </select>
             )}
           </li>

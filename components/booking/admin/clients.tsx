@@ -4,14 +4,13 @@ import { useState } from "react";
 import { Download, HeartPulse, Plus } from "lucide-react";
 import { toast } from "sonner";
 
-import { daysTo, downloadCSV, planName, statusOf, toggleFreeze, uid, when, type Client } from "@/lib/admin-demo";
+import { METHODS, daysTo, downloadCSV, payFine, planName, removeStrike, statusOf, toggleFreeze, uid, when, type Client } from "@/lib/admin-demo";
 import { money, shortDate } from "@/lib/booking-plans";
-import { Panel, SearchBox, Tabs, Tag, editClient, type ViewProps } from "./shared";
+import { Panel, SearchBox, Tabs, Tag, editClient, plain, type ViewProps } from "./shared";
 import s from "./admin.module.css";
 
-const FILTERS = ["Todos", "Activo", "Por vencer", "Vencido", "Debe", "Congelado", "Sin venir"] as const;
+const FILTERS = ["Todos", "Activo", "Por vencer", "Vencido", "Multa", "Debe", "Congelado", "Sin venir"] as const;
 const PAGE = 30;
-const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 const DAY = 86400000;
 
 export function Clients({ state, update, go, sales, owner }: ViewProps) {
@@ -69,10 +68,19 @@ export function Clients({ state, update, go, sales, owner }: ViewProps) {
         <Panel title={open.name} onClose={() => setOpenId(null)}>
           <p className={s.sub}><Tag status={statusOf(open)} /> {open.phone}</p>
           {open.care && <p className={s.alert}><HeartPulse size={20} /> {open.care}</p>}
+          {open.fine > 0 && (
+            <div className={s.fine}>
+              <p><b>Multa de {money(open.fine)}.</b> Juntó {open.strikes} strikes por cancelar tarde y no puede reservar hasta pagarla.</p>
+              <div className={s.buttons}>
+                {METHODS.slice(0, 3).map((method) => <button key={method} type="button" className={s.main} onClick={() => { update((current) => payFine(current, open, method)); toast.success(`Multa cobrada. ${open.name} ya puede reservar.`); }}>{method}</button>)}
+              </div>
+            </div>
+          )}
           <dl className={s.data}>
             <div><dt>Plan</dt><dd>{planName(state, open.planId)}</dd></div>
             <div><dt>Clases</dt><dd>{open.left === null ? "Ilimitadas" : open.left}</dd></div>
             <div><dt>{daysTo(open.expires) > 0 ? "Vence" : "Venció"}</dt><dd>{shortDate(open.expires)}</dd></div>
+            <div><dt>Strikes</dt><dd>{open.strikes} de {state.prefs.strikes}</dd></div>
             <div><dt>Visitas del mes</dt><dd>{open.visits}</dd></div>
             <div><dt>Última visita</dt><dd>{open.away === 0 ? "Hoy" : open.away === 1 ? "Ayer" : `Hace ${open.away} días`}</dd></div>
             <div><dt>Emergencia</dt><dd>{open.emergency || "Falta"}</dd></div>
@@ -83,6 +91,7 @@ export function Clients({ state, update, go, sales, owner }: ViewProps) {
             <button type="button" className={s.main} onClick={() => go("Vender", open.id)}>Vender plan</button>
             {open.left !== null && <button type="button" className={s.plain} onClick={() => edit({ left: open.left! + 1 })}>Regalar 1 clase</button>}
             {open.planId && <button type="button" className={s.plain} onClick={() => edit({ expires: new Date(new Date(open.expires).getTime() + 7 * DAY).toISOString() })}>Dar 7 días más</button>}
+            {owner && open.strikes > 0 && <button type="button" className={s.plain} onClick={() => update((current) => editClient(current, open.id, (client) => removeStrike(client, current.prefs)))}>Perdonar 1 strike</button>}
             {open.planId && <button type="button" className={s.plain} onClick={freeze}>{open.frozen ? "Reactivar" : "Congelar"}</button>}
           </div>
           <label className={s.label}>Notas del equipo
@@ -105,7 +114,7 @@ export function Clients({ state, update, go, sales, owner }: ViewProps) {
               const name = String(data.get("name")).trim();
               if (!name) return;
               const now = new Date().toISOString();
-              const client: Client = { id: uid(), name, phone: String(data.get("phone")), planId: null, left: 0, expires: now, frozen: false, away: 0, visits: 0, debt: 0, waiver: false, care: String(data.get("care")).trim(), emergency: String(data.get("emergency")).trim(), note: "", joined: now };
+              const client: Client = { id: uid(), name, phone: String(data.get("phone")), planId: null, left: 0, expires: now, frozen: false, away: 0, visits: 0, debt: 0, strikes: 0, fine: 0, waiver: false, care: String(data.get("care")).trim(), emergency: String(data.get("emergency")).trim(), note: "", joined: now };
               update((current) => ({ ...current, clients: [client, ...current.clients] }));
               setAdding(false);
               setOpenId(client.id);

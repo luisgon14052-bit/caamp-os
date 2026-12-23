@@ -42,7 +42,9 @@ function sampleTaken(key: string) {
     seed = (seed * 1664525 + 1013904223) >>> 0;
     return seed / 4294967296;
   };
-  const count = random() < 0.14 ? SPOTS : 6 + Math.floor(random() * 11);
+  const luck = random();
+  // Las de 19 tienen una cancelación tardía: sirven para ver el bono de clase llena.
+  const count = luck < 0.14 ? SPOTS : luck < 0.26 ? SPOTS - 1 : 6 + Math.floor(random() * 11);
   const spots = Array.from({ length: SPOTS }, (_, index) => index + 1);
   for (let i = spots.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1));
@@ -51,14 +53,38 @@ function sampleTaken(key: string) {
   return spots.slice(0, count);
 }
 
-/** Los próximos 7 días, con el mismo horario publicado que muestra la TV. */
-export async function loadDemoDays(): Promise<DemoDay[]> {
+export const CLASS_MINUTES = 55;
+export const endOf = (item: DemoClass) => new Date(item.start.getTime() + CLASS_MINUTES * 60000);
+
+export type Fortnight = { from: Date; to: Date; label: string };
+/** Quincena de una fecha: del 1 al 15, o del 16 al fin de mes. `back` cuenta quincenas hacia atrás. */
+export function fortnight(back = 0, date = new Date()): Fortnight {
+  const half = date.getFullYear() * 24 + date.getMonth() * 2 + (date.getDate() > 15 ? 1 : 0) - back;
+  const year = Math.floor(half / 24);
+  const month = Math.floor((half % 24) / 2);
+  const second = half % 2 === 1;
+  const from = new Date(year, month, second ? 16 : 1);
+  const to = second ? new Date(year, month + 1, 0) : new Date(year, month, 15);
+  return { from, to, label: `${from.getDate()} al ${to.getDate()} ${from.toLocaleDateString("es-MX", { month: "short" }).replace(".", "")}` };
+}
+export const inFortnight = (item: DemoClass, period: Fortnight) => item.start >= period.from && item.start < addDays(period.to, 1);
+
+/** Los próximos 7 días, y todo lo que hace falta para dos quincenas de historial. */
+export async function loadDemo(): Promise<{ days: DemoDay[]; all: DemoClass[] }> {
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const from = fortnight(1).from;
+  const last = new Date(Math.max(fortnight().to.getTime(), addDays(today, 6).getTime()));
+  const range = await loadDemoDays(from, Math.round((last.getTime() - from.getTime()) / 86400000) + 1);
+  const start = range.findIndex((day) => toISODate(day.date) === toISODate(today));
+  return { days: range.slice(start, start + 7), all: range.flatMap((day) => day.classes) };
+}
+
+/** Clases con el mismo horario publicado que muestra la TV. Antes de la primera semana publicada se repite esa. */
+export async function loadDemoDays(from: Date, count: number): Promise<DemoDay[]> {
   const [weeks, coaches, classes] = await Promise.all([getPublishedWeeks(), getAllCoaches(), getClasses()]);
-  const today = new Date();
-  const dates = Array.from({ length: 7 }, (_, index) =>
-    addDays(new Date(today.getFullYear(), today.getMonth(), today.getDate()), index)
-  );
-  const weekOf = (date: Date) => weeks.find((week) => week.week_start <= toISODate(getMonday(date)));
+  const dates = Array.from({ length: count }, (_, index) => addDays(from, index));
+  const weekOf = (date: Date) => weeks.find((week) => week.week_start <= toISODate(getMonday(date))) ?? weeks[weeks.length - 1];
 
   const ids = [...new Set(dates.map((date) => weekOf(date)?.id).filter((id) => id !== undefined))];
   const items = (await Promise.all(ids.map(getScheduleItems))).flat();

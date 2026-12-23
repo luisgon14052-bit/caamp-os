@@ -11,12 +11,13 @@ import {
   WARMUP_MINUTES,
   clock,
   dayLabel,
-  loadDemoDays,
+  loadDemo,
   type DemoClass,
   type DemoDay,
 } from "@/lib/booking-demo";
 import { buy, duration, money, pickPlan, planOf, plural, type OwnedPlan, type Plan } from "@/lib/booking-plans";
 import { toISODate } from "@/lib/dates";
+import { isLate, loadPrefs, type AppCancel, type Prefs } from "@/lib/admin-demo";
 import { rememberMe } from "@/lib/demo-people";
 import { CoachView } from "./coach-view";
 import { Onboarding } from "./onboarding";
@@ -26,12 +27,14 @@ import s from "./booking-demo.module.css";
 
 const STORE = "caamp-demo-app";
 type Bookings = Record<string, { spot: number; plan: string }>;
-type Saved = { bookings: Bookings; owned: OwnedPlan[]; checkIns: CheckIn[]; user: string | null };
+type Saved = { bookings: Bookings; owned: OwnedPlan[]; checkIns: CheckIn[]; user: string | null; cancels: AppCancel[]; strikes: number; fines: { at: string; amount: number }[] };
+const EMPTY: Saved = { bookings: {}, owned: [], checkIns: [], user: null, cancels: [], strikes: 0, fines: [] };
 type Tab = "classes" | "mine" | "shop" | "profile";
 const CENTER = { x: 195, y: 700 };
 type Point = { x: number; y: number };
 
 const people = (item: DemoClass) => item.coaches.map((coach) => coach.name).join(" + ") || "CAAMP";
+const limitOf = (item: DemoClass, prefs: Prefs) => new Date(item.start.getTime() - prefs.cancelHours * 3600000);
 const doorCloses = (item: DemoClass) => clock(new Date(item.start.getTime() + WARMUP_MINUTES * 60000));
 
 function Faces({ item, size }: { item: DemoClass; size: number }) {
@@ -62,7 +65,12 @@ export function BookingDemo() {
   const [dayIndex, setDayIndex] = useState(0);
   const [role, setRole] = useState<"client" | "coach">("client");
   const [tab, setTab] = useState<Tab>("classes");
-  const [{ bookings, owned, checkIns, user }, setSaved] = useState<Saved>({ bookings: {}, owned: [], checkIns: [], user: null });
+  const [saved, setSaved] = useState<Saved>(EMPTY);
+  const { bookings, owned, checkIns, user, strikes } = saved;
+  const [all, setAll] = useState<DemoClass[]>([]);
+  const [prefs, setPrefs] = useState<Prefs>({ cancelHours: 3, strikes: 3, fine: 300, autoWait: true });
+  const [asking, setAsking] = useState<string | null>(null);
+  const blocked = strikes >= prefs.strikes;
   const [hello, setHello] = useState<{ name: string; isNew: boolean; closing: boolean } | null>(null);
   const [pass, setPass] = useState(false);
   const [arrived, setArrived] = useState<{ total: number; closing: boolean } | null>(null);
@@ -74,16 +82,18 @@ export function BookingDemo() {
   const [done, setDone] = useState<{ item: DemoClass; spot: number; at: Point; closing: boolean } | null>(null);
 
   useEffect(() => {
-    loadDemoDays()
-      .then((next) => {
+    loadDemo()
+      .then(({ days: next, all: history }) => {
         const now = new Date();
         const first = next.findIndex((day) => day.classes.some((item) => item.start > now));
         try {
           const saved = JSON.parse(localStorage.getItem(STORE) ?? "null");
-          if (saved?.bookings && saved.owned) setSaved({ checkIns: [], user: null, ...saved });
+          if (saved?.bookings && saved.owned) setSaved({ ...EMPTY, ...saved });
         } catch {}
         if (new URLSearchParams(window.location.search).get("vista") === "coach") setRole("coach");
         setDayIndex(Math.max(0, first));
+        setPrefs(loadPrefs());
+        setAll(history);
         setDays(next);
       })
       .catch((error) => {
@@ -94,13 +104,13 @@ export function BookingDemo() {
 
   const save = useCallback(
     (change: Partial<Saved>) => {
-      const next = { bookings, owned, checkIns, user, ...change };
+      const next = { ...saved, ...change };
       setSaved(next);
       try {
         localStorage.setItem(STORE, JSON.stringify(next));
       } catch {}
     },
-    [bookings, owned, checkIns, user]
+    [saved]
   );
 
   function openClass(item: DemoClass, element: HTMLElement) {
@@ -118,6 +128,7 @@ export function BookingDemo() {
   /** Aparta el lugar y descuenta una clase. Devuelve false si no tiene paquete. */
   function book(item: DemoClass, spot: number, at: Point, plans = owned) {
     const current = bookings[item.key];
+    if (blocked && !current) return false;
     const plan = current ? null : pickPlan(plans, item.start);
     if (!current && !plan) return false;
     save({
@@ -128,12 +139,17 @@ export function BookingDemo() {
     return true;
   }
 
-  function cancel(key: string) {
-    const { [key]: removed, ...rest } = bookings;
+  /** Con menos horas de las permitidas se pierde la clase y se suma un strike. */
+  function cancel(item: DemoClass) {
+    const { [item.key]: removed, ...rest } = bookings;
+    const late = isLate(item.start, prefs.cancelHours);
     save({
       bookings: rest,
-      owned: owned.map((p) => (p.uid === removed.plan && p.left !== null ? { ...p, left: p.left + 1 } : p)),
+      owned: late ? owned : owned.map((p) => (p.uid === removed.plan && p.left !== null ? { ...p, left: p.left + 1 } : p)),
+      cancels: [...saved.cancels, { key: item.key, spot: removed.spot, at: new Date().toISOString(), late }],
+      strikes: strikes + (late ? 1 : 0),
     });
+    setAsking(null);
   }
 
   function closePaid(next: Tab) {
@@ -155,7 +171,7 @@ export function BookingDemo() {
   }
 
   function reset() {
-    save({ bookings: {}, owned: [], checkIns: [], user: null });
+    save(EMPTY);
     setHello(null);
     setPass(false);
     setArrived(null);
@@ -170,9 +186,9 @@ export function BookingDemo() {
     rememberMe(null);
   }
 
-  const all = days?.flatMap((day) => day.classes) ?? [];
-  const mine = all.filter((item) => bookings[item.key]);
-  const coaches = [...new Map(all.flatMap((item) => item.coaches).map((coach) => [coach.id, coach])).values()];
+  const classes = days?.flatMap((day) => day.classes) ?? [];
+  const mine = classes.filter((item) => bookings[item.key]);
+  const coaches = [...new Map(classes.flatMap((item) => item.coaches).map((coach) => [coach.id, coach])).values()];
   const upcoming = mine[0] ?? null;
   const day = days?.[dayIndex];
   const credits = owned.some((p) => p.left === null) ? "Ilimitado" : owned.length ? plural(owned.reduce((sum, p) => sum + (p.left ?? 0), 0)) : null;
@@ -187,7 +203,7 @@ export function BookingDemo() {
         </p>
         <div className={s.roles} role="group" aria-label="Ver como">
           <button type="button" aria-pressed={role === "client"} onClick={() => setRole("client")}>Cliente<small>Reserva, compra y ve su avance</small></button>
-          <button type="button" aria-pressed={role === "coach"} onClick={() => setRole("coach")}>Coach<small>Quién viene, lesiones y pase de lista</small></button>
+          <button type="button" aria-pressed={role === "coach"} onClick={() => setRole("coach")}>Coach<small>Quién viene, frecuentes y su quincena</small></button>
           <Link href="/reservas/admin">Administración<small>Ingresos, ocupación y clientes</small></Link>
         </div>
         <div className={s.aboutActions}>
@@ -213,7 +229,7 @@ export function BookingDemo() {
             </header>
 
             {role === "coach" ? (
-              days ? <CoachView classes={all} spotOf={(key) => bookings[key]?.spot} userName={user ?? ""} onClient={() => setRole("client")} /> : <p className={s.note}>Cargando clases...</p>
+              days ? <CoachView classes={classes} all={all} onClient={() => setRole("client")} /> : <p className={s.note}>Cargando clases...</p>
             ) : tab === "classes" ? (
               <>
                 <div className={s.days} role="tablist" aria-label="Día">
@@ -298,17 +314,29 @@ export function BookingDemo() {
             ) : (
               <div className={s.scroll}>
                 <h2 className={s.heading}>Mis reservas</h2>
+                {strikes > 0 ? (
+                  <div className={s.strikes} data-blocked={blocked}>
+                    <strong>{blocked ? `Debes una multa de ${money(prefs.fine)}` : `Llevas ${strikes} de ${prefs.strikes} strikes`}</strong>
+                    <p>{blocked ? `Juntaste ${strikes} cancelaciones tardías. No puedes reservar hasta pagarla.` : `Es por cancelar con menos de ${prefs.cancelHours} horas. Con ${prefs.strikes} hay una multa de ${money(prefs.fine)}.`}</p>
+                    {blocked ? <button type="button" onClick={() => save({ strikes: 0, fines: [...saved.fines, { at: new Date().toISOString(), amount: prefs.fine }] })}>Simular pago de {money(prefs.fine)}</button> : null}
+                  </div>
+                ) : null}
                 {mine.length === 0 ? <p className={s.note}>Todavía no reservas. Elige una clase y aparta tu lugar.</p> : null}
                 {mine.map((item) => (
                   <article key={item.key} className={s.booking}>
                     <TicketBody item={item} spot={bookings[item.key].spot} />
-                    <button
-                      type="button"
-                      className={s.cancel}
-                      onClick={() => cancel(item.key)}
-                    >
-                      Cancelar reserva
-                    </button>
+                    {item.start < new Date() ? null : asking === item.key ? (
+                      <div className={s.askCancel}>
+                        <p>Faltan menos de {prefs.cancelHours} horas. Si cancelas pierdes la clase y llevas un strike.</p>
+                        <button type="button" onClick={() => setAsking(null)}>Conservar</button>
+                        <button type="button" onClick={() => cancel(item)}>Sí, cancelar</button>
+                      </div>
+                    ) : (
+                      <>
+                        <p>{isLate(item.start, prefs.cancelHours) ? "Ya pasó la hora límite para cancelar sin strike." : `Cancela sin strike hasta ${dayLabel(limitOf(item, prefs)).toLowerCase()}, ${clock(limitOf(item, prefs))}`}</p>
+                        <button type="button" className={s.cancel} onClick={() => (isLate(item.start, prefs.cancelHours) ? setAsking(item.key) : cancel(item))}>Cancelar reserva</button>
+                      </>
+                    )}
                   </article>
                 ))}
               </div>
@@ -380,6 +408,8 @@ export function BookingDemo() {
               booked={bookings[open.item.key]?.spot}
               dayFull={!bookings[open.item.key] && sameDay(open.item) >= (pickPlan(owned, open.item.start) ? planOf(pickPlan(owned, open.item.start)!).perDay ?? Infinity : Infinity)}
               waiting={waiting.includes(open.item.key)}
+              blocked={blocked}
+              onBlocked={() => { goTo("mine"); closeClass(); }}
               onWait={() => setWaiting((list) => [...list, open.item.key])}
               onClose={closeClass}
               onBook={(spot, element) => {
@@ -549,12 +579,14 @@ type DetailProps = {
   booked?: number;
   dayFull: boolean;
   waiting: boolean;
+  blocked: boolean;
+  onBlocked: () => void;
   onWait: () => void;
   onClose: () => void;
   onBook: (spot: number, element: HTMLElement) => void;
 };
 
-function ClassDetail({ item, from, closing, booked, dayFull, waiting, onWait, onClose, onBook }: DetailProps) {
+function ClassDetail({ item, from, closing, booked, dayFull, waiting, blocked, onBlocked, onWait, onClose, onBook }: DetailProps) {
   const seats = useRef(new Map<number, HTMLButtonElement>());
   const [selected, setSelected] = useState<number | null>(booked ?? null);
   const [busy, setBusy] = useState(false);
@@ -632,7 +664,9 @@ function ClassDetail({ item, from, closing, booked, dayFull, waiting, onWait, on
       </div>
 
       <div className={s.action}>
-        {dayFull ? (
+        {blocked && !booked ? (
+          <button type="button" onClick={onBlocked}>Paga tu multa para reservar</button>
+        ) : dayFull ? (
           <button type="button" disabled>Llegaste a tus reservas de este día</button>
         ) : full ? (
           <button type="button" disabled={waiting} onClick={onWait}>

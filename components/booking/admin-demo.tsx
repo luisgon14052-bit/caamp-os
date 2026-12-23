@@ -5,7 +5,7 @@ import Link from "next/link";
 import { toast } from "sonner";
 
 import { SECTIONS, appSales, loadAdmin, loadApp, saveAdmin, seedAdmin, type Admin, type AppData, type RoleName, type Section } from "@/lib/admin-demo";
-import { loadDemoDays, type DemoDay } from "@/lib/booking-demo";
+import { loadDemo, type DemoClass, type DemoDay } from "@/lib/booking-demo";
 import { Clients } from "./admin/clients";
 import { Home } from "./admin/home";
 import { Coaches, Numbers, Reports } from "./admin/reports";
@@ -17,7 +17,7 @@ import s from "./admin-demo.module.css";
 const VIEWS = { Inicio: Home, Reservas: Rooms, Clientes: Clients, Vender: Sell, Caja: Cash, Reportes: Reports, Números: Numbers, Coaches, Ajustes: Settings };
 
 export function AdminDemo() {
-  const [data, setData] = useState<{ state: Admin; app: AppData; days: DemoDay[] } | null>(null);
+  const [data, setData] = useState<{ state: Admin; app: AppData; days: DemoDay[]; all: DemoClass[] } | null>(null);
   const [failed, setFailed] = useState(false);
   const [role, setRole] = useState<RoleName>("Dueño");
   const [section, setSection] = useState<Section>("Inicio");
@@ -25,12 +25,21 @@ export function AdminDemo() {
   const [round, setRound] = useState(0);
 
   useEffect(() => {
-    loadDemoDays()
-      .then((days) => setData({ state: loadAdmin(), app: loadApp(), days }))
+    loadDemo()
+      .then(({ days, all }) => setData({ state: loadAdmin(all), app: loadApp(), days, all }))
       .catch((error) => {
         console.error(error);
         setFailed(true);
       });
+  }, []);
+
+  // Si el cliente reserva o cancela en otra pestaña, aquí se ve al momento.
+  useEffect(() => {
+    const refresh = (event: StorageEvent) => {
+      if (event.key === "caamp-demo-app") setData((current) => current && { ...current, app: loadApp() });
+    };
+    window.addEventListener("storage", refresh);
+    return () => window.removeEventListener("storage", refresh);
   }, []);
 
   const state = data?.state;
@@ -56,7 +65,7 @@ export function AdminDemo() {
   }
   function restart() {
     const previous = state;
-    update(() => seedAdmin());
+    update(() => seedAdmin(data!.all));
     setRound(round + 1);
     toast("Datos de la demo reiniciados", { action: { label: "Deshacer", onClick: () => { update((now) => previous ?? now); setRound((value) => value + 1); } } });
   }
@@ -68,7 +77,7 @@ export function AdminDemo() {
         <img src="/caamp-logo.png" alt="CAAMP" />
         <span className={s.badge}>Demo<span>: datos inventados</span></span>
         <label className={s.role}><span>Ver como</span>
-          <select value={role} onChange={(event) => setRole(event.target.value as RoleName)}><option>Dueño</option><option>Recepción</option><option>Coach</option></select>
+          <select value={role} onChange={(event) => setRole(event.target.value as RoleName)}><option>Dueño</option><option value="Recepción">Front desk</option><option>Coach</option></select>
         </label>
         <nav aria-label="Vistas de la demo" className={s.exits}>
           <Link href="/reservas">Cliente</Link>
@@ -87,7 +96,7 @@ export function AdminDemo() {
       ) : View ? (
         <div key={`${current}-${round}`} className={s.view}>
           {current !== "Inicio" && <h1>{current}</h1>}
-          <View state={data.state} update={update} app={data.app} sales={sales} days={data.days} classes={classes} go={go} buyer={buyer} owner={role === "Dueño"} />
+          <View state={data.state} update={update} app={data.app} sales={sales} days={data.days} classes={classes} go={go} buyer={buyer} owner={role === "Dueño"} desk={role !== "Coach"} all={data.all} />
         </div>
       ) : (
         <p className={s.loading}>Este puesto no tiene secciones. Actívalas en Ajustes, Equipo.</p>

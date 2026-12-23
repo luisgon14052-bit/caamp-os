@@ -4,11 +4,11 @@ import { useState } from "react";
 import { Download } from "lucide-react";
 import { toast } from "sonner";
 
-import { EXPENSES, METHODS, PAST, downloadCSV, isActive, paidTotal, payroll, planName, roomOf, uid, when } from "@/lib/admin-demo";
-import { SPOTS, clock } from "@/lib/booking-demo";
+import { EXPENSES, METHODS, PAST, downloadCSV, isActive, paidTotal, payRows, payroll, planName, roomOf, uid, when } from "@/lib/admin-demo";
+import { SPOTS, clock, fortnight, inFortnight } from "@/lib/booking-demo";
 import { money } from "@/lib/booking-plans";
 import { toISODate } from "@/lib/dates";
-import { Tabs, monthName, percent, type ViewProps } from "./shared";
+import { Tabs, monthName, type ViewProps } from "./shared";
 import s from "./admin.module.css";
 
 const REPORTS = ["Ventas", "Planes", "Por recuperar", "Ranking", "Clases", "Inventario"] as const;
@@ -31,7 +31,7 @@ function Table({ name, head, rows, limit = 40 }: { name: string; head: string[];
   );
 }
 
-export function Reports({ state, sales, classes, app }: ViewProps) {
+export function Reports({ state, sales, all, app }: ViewProps) {
   const [report, setReport] = useState<(typeof REPORTS)[number]>("Ventas");
   const [period, setPeriod] = useState<(typeof PERIODS)[number]>("Mes");
   const now = new Date();
@@ -53,9 +53,9 @@ export function Reports({ state, sales, classes, app }: ViewProps) {
       }).sort((a, b) => b.total - a.total).map(({ plan, count, total }) => [plan.name, count, money(total), state.clients.filter((client) => client.planId === plan.id && isActive(client)).length])} />}
       {report === "Por recuperar" && <Table name="por-recuperar-demo" head={["Cliente", "Teléfono", "Sin venir", "Último plan"]} rows={state.clients.filter((client) => client.away >= 14).sort((a, b) => a.away - b.away).map((client) => [client.name, client.phone, `${client.away} días`, planName(state, client.planId)])} />}
       {report === "Ranking" && <Table name="ranking-demo" head={["Lugar", "Cliente", "Visitas del mes", "Plan"]} limit={20} rows={[...state.clients].filter((client) => client.visits).sort((a, b) => b.visits - a.visits).map((client, index) => [index + 1, client.name, client.visits, planName(state, client.planId)])} />}
-      {report === "Clases" && <Table name="clases-demo" head={["Clase", "Coach", "Reservas", "Llegaron", "Cancelaron", "Ocupación"]} rows={classes.map((item) => {
-        const { room, seats } = roomOf(state, app, item);
-        return [`${item.start.toLocaleDateString("es-MX", { weekday: "short" }).replace(".", "")} ${clock(item.start)}, ${item.name}`, item.coaches.map((coach) => coach.name).join(" + "), seats.length, room.here.length, room.gone.length, percent(seats.length / SPOTS)];
+      {report === "Clases" && <Table name="clases-demo" head={["Clase", "Coach", "Llegaron", "Faltaron", "Cancelaron a tiempo", "Cancelaron tarde", "Clase llena"]} rows={all.filter((item) => inFortnight(item, fortnight())).map((item) => ({ item, ...roomOf(state, app, item) })).filter((row) => row.ended).reverse().map(({ item, room, seats, cancels, full }) => {
+        const late = cancels.filter((cancel) => cancel.late).length;
+        return [`${item.start.toLocaleDateString("es-MX", { weekday: "short", day: "numeric" }).replace(".", "")} ${clock(item.start)}, ${item.name}`, item.coaches.map((coach) => coach.name).join(" + "), room.here.length, seats.length - room.here.length, cancels.length - late, late, full ? "Sí" : "No"];
       })} />}
       {report === "Inventario" && <>
         <dl className={s.data}>{state.products.map((product) => <div key={product.id}><dt>{product.name}</dt><dd>{product.stock}</dd></div>)}</dl>
@@ -65,8 +65,8 @@ export function Reports({ state, sales, classes, app }: ViewProps) {
   );
 }
 
-export function Numbers({ state, update, sales, classes }: ViewProps) {
-  const pay = payroll(state, classes).reduce((sum, coach) => sum + coach.total, 0);
+export function Numbers({ state, update, sales, all, app }: ViewProps) {
+  const pay = payroll(state, app, all.filter((item) => item.start.getMonth() === new Date().getMonth())).reduce((sum, coach) => sum + coach.total, 0);
   const items = sales.flatMap((sale) => sale.items);
   const plansTotal = paidTotal(sales.filter((sale) => sale.items.some((item) => item.kind === "plan")));
   const own = paidTotal(sales);
@@ -93,7 +93,7 @@ export function Numbers({ state, update, sales, classes }: ViewProps) {
           <h2>Ingresos</h2>
           <ul className={s.rows}>
             <li className={s.line}><span>Paquetes y membresías</span><b>{money(plansTotal)}</b></li>
-            <li className={s.line}><span>Solo productos<small>{items.filter((item) => item.kind === "product").reduce((sum, item) => sum + item.qty, 0)} piezas vendidas en total</small></span><b>{money(own - plansTotal)}</b></li>
+            <li className={s.line}><span>Productos y multas<small>{items.filter((item) => item.kind === "product").reduce((sum, item) => sum + item.qty, 0)} piezas vendidas en total</small></span><b>{money(own - plansTotal)}</b></li>
           </ul>
           <h3>Plataformas</h3>
           <p className={s.hint}>Se escriben a mano mientras no haya conexión con ellas.</p>
@@ -139,27 +139,37 @@ export function Numbers({ state, update, sales, classes }: ViewProps) {
   );
 }
 
-export function Coaches({ state, update, classes }: ViewProps) {
-  const list = payroll(state, classes);
+export function Coaches({ state, update, app, all }: ViewProps) {
+  const [back, setBack] = useState(0);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const period = fortnight(back);
+  const classes = all.filter((item) => inFortnight(item, period));
+  const list = payroll(state, app, classes);
+  const labels = [fortnight().label, fortnight(1).label];
   return (
     <>
-      <p className={s.sub}>Nómina de {monthName()}, hasta hoy</p>
+      <Tabs label="Quincena" options={labels} value={labels[back]} onChange={(value) => { setBack(labels.indexOf(value)); setOpenId(null); }} />
       <p className={s.big}>{money(list.reduce((sum, coach) => sum + coach.total, 0))}</p>
-      <p className={s.hint}>El número de clases se estima con tu horario de los próximos 7 días. La tarifa es de ejemplo: cámbiala y todo se recalcula. En una clase duo se paga a los dos.</p>
+      <p className={s.hint}>{back ? "Nómina de la quincena pasada." : "Nómina de esta quincena, hasta hoy."} Usa tu horario publicado; la tarifa y el bono son de ejemplo. En una clase duo se paga a los dos.</p>
       <div className={s.tools}>
-        <button type="button" className={s.plain} onClick={() => downloadCSV("nomina-demo", [["Coach", "Clases", "Por clase", "Total"], ...list.map((coach) => [coach.name, coach.count, coach.rate, coach.total])])}><Download size={18} /> Descargar</button>
+        <label className={s.small}>Bono por clase llena $<input className={s.field} type="number" min="0" inputMode="decimal" value={state.bonus || ""} placeholder="0" onChange={(event) => update((current) => ({ ...current, bonus: Math.max(0, Number(event.target.value)) }))} /></label>
+        <button type="button" className={s.plain} onClick={() => downloadCSV("nomina-demo", [["Coach", "Clases", "Clases llenas", "Por clase", "Bonos", "Total"], ...list.map((coach) => [coach.name, coach.count, coach.full, coach.rate, coach.full * state.bonus, coach.total])])}><Download size={18} /> Descargar</button>
       </div>
       <ul className={s.rows}>
         {list.map((coach) => (
-          <li key={coach.id} className={s.coach}>
-            <span className={s.face} style={{ backgroundImage: coach.photo ? `url("${coach.photo}")` : undefined }}>{coach.photo ? null : coach.name[0]}</span>
-            <div><strong>{coach.name}</strong><span>{coach.count} {coach.count === 1 ? "clase" : "clases"}, {percent(coach.fill)} lleno</span></div>
-            <label>Por clase<input className={s.field} type="number" min="0" inputMode="decimal" value={coach.rate || ""} placeholder="0" onChange={(event) => update((current) => ({ ...current, rates: { ...current.rates, [coach.id]: Math.max(0, Number(event.target.value)) } }))} /></label>
-            <b>{money(coach.total)}</b>
+          <li key={coach.id}>
+            <div className={s.coach}>
+              <span className={s.face} style={{ backgroundImage: coach.photo ? `url("${coach.photo}")` : undefined }}>{coach.photo ? null : coach.name[0]}</span>
+              <div><strong>{coach.name}</strong><span>{coach.count} {coach.count === 1 ? "clase" : "clases"}, {coach.full} {coach.full === 1 ? "llena" : "llenas"}</span></div>
+              <label>Por clase<input className={s.field} type="number" min="0" inputMode="decimal" value={coach.rate || ""} placeholder="0" onChange={(event) => update((current) => ({ ...current, rates: { ...current.rates, [coach.id]: Math.max(0, Number(event.target.value)) } }))} /></label>
+              <button type="button" className={s.plain} aria-expanded={openId === coach.id} aria-label={`Clases de ${coach.name}`} onClick={() => setOpenId(openId === coach.id ? null : coach.id)}>{money(coach.total)}</button>
+            </div>
+            {openId === coach.id && (
+              <Table name={`clases-${coach.name.toLowerCase()}-demo`} head={["Clase", "Lugares", "Canceló tarde", "Bono", "Pago"]} rows={payRows(state, app, classes, coach.id).filter((row) => row.ended).map((row) => [`${row.item.start.toLocaleDateString("es-MX", { weekday: "short", day: "numeric" }).replace(".", "")} ${clock(row.item.start)}`, `${row.seats} de ${SPOTS}`, row.late, row.full ? money(state.bonus) : "-", money(row.pay)])} />
+            )}
           </li>
         ))}
       </ul>
     </>
   );
 }
-

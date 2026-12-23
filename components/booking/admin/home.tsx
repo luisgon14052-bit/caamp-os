@@ -49,8 +49,8 @@ export function Home({ state, update, sales, days, classes }: ViewProps) {
     .sort((a, b) => b.count - a.count || b.rate - a.rate);
   const quiet = [...classes].sort((a, b) => a.taken.length - b.taken.length)[0];
 
-  const debt = state.clients.reduce((sum, client) => sum + client.debt, 0);
-  const rejected = state.clients.filter((client) => client.debt).length;
+  const debt = state.clients.reduce((sum, client) => sum + client.debt + client.fine, 0);
+  const rejected = state.clients.filter((client) => client.debt || client.fine).length;
   const active = state.clients.filter(isActive).length;
   const fresh = state.clients.filter((client) => toISODate(new Date(client.joined)).startsWith(state.month)).length;
   const latest = [...sales].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 7);
@@ -103,7 +103,7 @@ export function Home({ state, update, sales, days, classes }: ViewProps) {
       <dl className={s.facts}>
         <div><dt>Clientes activos</dt><dd>{active}</dd><dd>{fresh} nuevos este mes</dd></div>
         <div><dt>Ocupación, próximos 7 días</dt><dd>{percent(full(classes))}</dd><dd>{classes.length} clases en el horario</dd></div>
-        <div><dt>Por cobrar</dt><dd>{money(debt)}</dd><dd>{rejected === 0 ? "Todo al corriente" : rejected === 1 ? "1 pago rechazado" : `${rejected} pagos rechazados`}</dd></div>
+        <div><dt>Por cobrar</dt><dd>{money(debt)}</dd><dd>{rejected === 0 ? "Todo al corriente" : rejected === 1 ? "1 pago o multa pendiente" : `${rejected} pagos y multas pendientes`}</dd></div>
       </dl>
 
       <div className={s.split}>

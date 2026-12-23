@@ -21,7 +21,7 @@ textarea.field { padding-block: 12px; resize: vertical; }
 .form > .main { margin-top: 18px; }
 .form .label:first-child { margin-top: 12px; }
 .inline { display: flex; gap: 8px; margin-top: 16px; }
-.search { position: relative; flex: 1 1 260px; color: var(--soft); }
+.search { position: relative; display: block; flex: 1 1 260px; color: var(--soft); }
 .search svg { position: absolute; top: 16px; left: 15px; }
 .search input { width: 100%; min-height: 50px; border: 1px solid #3a3a3f; border-radius: 13px; padding: 0 14px 0 44px; background: var(--card); font-size: 17px; color: #fff; }
 .search input::placeholder { color: #8e8e94; }
@@ -192,3 +192,30 @@ textarea.field { padding-block: 12px; resize: vertical; }
   .coach > b { grid-column: 4; }
 }
 @keyframes side { from { transform: translateX(100%); } }
+
+/* Mapa de check-in */
+.map { display: grid; gap: 6px; max-width: 520px; margin-inline: auto; }
+.map div { display: flex; justify-content: center; gap: 4px; }
+.map button { position: relative; width: calc((100% - 28px) / 8); flex: none; aspect-ratio: 1; min-width: 0; }
+.map span { display: flex; width: 100%; height: 100%; align-items: center; justify-content: center; border: 2px solid #9a9aa0; border-radius: 50%; font-size: 17px; font-weight: 600; transition: background 0.2s, border-color 0.2s, color 0.2s, transform 0.2s; }
+.map button:active span { transform: scale(0.88); }
+.map [data-state="free"] span { border: 2px dashed #3d3d42; font-weight: 400; color: #8e8e94; }
+.map [data-state="here"] span { border-color: var(--green); background: var(--green); color: #000; }
+.map [data-care="true"]::after { position: absolute; top: -2px; right: -1px; display: flex; width: 19px; height: 19px; align-items: center; justify-content: center; border-radius: 50%; background: #ffb340; box-shadow: 0 0 0 3px #000; font-size: 13px; font-weight: 800; color: #000; content: "!"; }
+.touched { min-height: 24px; margin: 14px 0; text-align: center; font-size: 16px; color: var(--soft); }
+.touched b { font-weight: 600; color: #fff; }
+.walkin { display: flex; width: 100%; min-height: 54px; align-items: center; justify-content: center; gap: 8px; border-radius: 16px; background: #1d1d20; font-size: 17px; font-weight: 600; transition: background 0.2s; }
+.walkin:hover { background: #2d2d32; }
+.panel .walkin { margin-top: 18px; background: var(--green); color: #000; }
+.seat div span[data-low="true"] { color: #ffce73; }
+.seat .ask { display: flex; grid-column: 2 / -1; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; padding-bottom: 6px; }
+.ask p { width: 100%; font-size: 16px; line-height: 1.35; }
+.arrived { font-size: 15px; font-weight: 600; color: var(--green); }
+.bonus { margin-top: 12px; border-radius: 14px; padding: 14px; background: #0c3b20; line-height: 1.4; color: #b6f5cf; }
+.tag[data-status="Multa"] { background: #4d1a17; color: #ffaaa3; }
+.fine { margin-top: 16px; border-radius: 16px; padding: 16px; background: #3a1512; line-height: 1.4; color: #ffd0cb; }
+.fine b { font-weight: 600; color: #fff; }
+.checkbox { display: flex; min-height: 48px; align-items: center; gap: 12px; margin-top: 12px; }
+.checkbox input { width: 24px; height: 24px; accent-color: var(--green); }
+.coach > button { grid-column: 3; grid-row: 1; min-width: 96px; font-size: 18px; }
+@media (min-width: 900px) { .coach > button { grid-column: 4; } }

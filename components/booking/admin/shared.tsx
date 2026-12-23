@@ -18,9 +18,14 @@ export type ViewProps = {
   go: (section: Section, clientId?: string) => void;
   buyer: string | null;
   owner: boolean;
+  /** Los coaches ven la lista, pero no hacen check-in. */
+  desk: boolean;
+  /** Clases desde la quincena pasada, para historial y nómina. */
+  all: DemoClass[];
 };
 
 export const percent = (value: number) => `${Math.round(value * 100)}%`;
+export const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 export const monthName = (date = new Date()) => date.toLocaleDateString("es-MX", { month: "long" });
 export const editClient = (state: Admin, id: string, change: (client: Client) => Client): Admin => ({
   ...state,

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Minus, Plus } from "lucide-react";
 import { toast } from "sonner";
 
-import { METHODS, givePlan, uid, when, type Method, type Sale, type SaleItem } from "@/lib/admin-demo";
+import { METHODS, givePlan, settleRooms, uid, when, type Method, type Sale, type SaleItem } from "@/lib/admin-demo";
 import { duration, money, plural } from "@/lib/booking-plans";
 import { toISODate } from "@/lib/dates";
 import { ClientPicker, Tabs, editClient, type ViewProps } from "./shared";
@@ -43,7 +43,7 @@ export function Sell({ state, update, buyer }: ViewProps) {
         stock: [...current.stock, ...cart.filter((item) => item.kind === "product").map((item) => ({ id: uid(), at, product: item.label, qty: -item.qty, kind: "Venta" as const }))],
       };
       const plan = current.plans.find((other) => cart.some((item) => item.kind === "plan" && item.ref === other.id));
-      if (plan && client) next = editClient(next, client.id, (item) => ({ ...givePlan(item, plan), debt: 0 }));
+      if (plan && client) next = settleRooms(editClient(next, client.id, (item) => ({ ...givePlan(item, plan), debt: 0 })), client.id);
       return next;
     });
     toast.success(`Venta guardada: ${money(total)}`);

@@ -14,6 +14,10 @@ export const CARE = [
   { health: ["Cirugía reciente"], note: "Rodilla derecha, hace cuatro meses." },
 ];
 
+// Siempre la misma persona con la misma condición, en todas las vistas.
+const CARE_OF: Record<string, number> = { "Diego Salas": 0, "Paola Díaz": 1, "Valeria Gil": 2, "Hugo Rivas": 3, "Mónica León": 4, "Tomás Ibarra": 0 };
+export const careOf = (name: string) => (name in CARE_OF ? CARE[CARE_OF[name]] : null);
+
 export type Person = { spot: number; name: string; health: string[]; note: string; first: boolean; you?: boolean };
 
 // Vive solo en memoria: lo que se escribe en el registro no se guarda.
@@ -22,17 +26,18 @@ export const rememberMe = (person: typeof me) => {
   me = person;
 };
 
-const hash = (text: string) => [...text].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) >>> 0, 7);
+export const hash = (text: string) => [...text].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) >>> 0, 7);
 
 export function roster(item: DemoClass, mySpot: number | undefined, myName: string): Person[] {
   const offset = hash(item.key) % NAMES.length;
   const people: Person[] = ROWS.flat()
     .filter((spot) => item.taken.includes(spot) && spot !== mySpot)
     .map((spot, index) => {
-      const care = index % 6 === 2 ? CARE[(offset + index) % CARE.length] : null;
+      const name = NAMES[(offset + index) % NAMES.length];
+      const care = careOf(name);
       return {
         spot,
-        name: NAMES[(offset + index) % NAMES.length],
+        name,
         health: care?.health ?? [],
         note: care?.note ?? "",
         first: index === 4,

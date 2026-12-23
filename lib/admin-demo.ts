@@ -1,6 +1,6 @@
 import { PLANS, planOf, type OwnedPlan, type Plan } from "@/lib/booking-plans";
-import { SPOTS, type DemoClass } from "@/lib/booking-demo";
-import { CARE, NAMES, roster } from "@/lib/demo-people";
+import { ROWS, SPOTS, endOf, type DemoClass } from "@/lib/booking-demo";
+import { CARE, NAMES, careOf, hash, roster } from "@/lib/demo-people";
 import { toISODate } from "@/lib/dates";
 
 /**
@@ -22,13 +22,16 @@ export type Client = {
   away: number;
   visits: number;
   debt: number;
+  /** Cancelaciones tardías. Al juntar las del límite se pone la multa y no puede reservar. */
+  strikes: number;
+  fine: number;
   waiver: boolean;
   care: string;
   emergency: string;
   note: string;
   joined: string;
 };
-export type SaleItem = { kind: "plan" | "product"; ref: string; label: string; qty: number; price: number };
+export type SaleItem = { kind: "plan" | "product" | "fine"; ref: string; label: string; qty: number; price: number };
 export type Sale = { id: string; at: string; clientId: string | null; client: string; items: SaleItem[]; discount: number; total: number; method: Method; paid: boolean; you?: boolean };
 export type Product = { id: string; name: string; price: number; stock: number };
 export type StockMove = { id: string; at: string; product: string; qty: number; kind: "Venta" | "Entrada" };
@@ -36,11 +39,12 @@ export type CashMove = { id: string; at: string; label: string; amount: number }
 export type Cut = { id: string; at: string; expected: number; counted: number };
 export type Expense = { id: string; category: string; label: string; amount: number };
 export type Coupon = { id: string; code: string; percent: number; active: boolean };
-export type Room = { here: number[]; gone: number[]; added: { spot: number; clientId: string; paid: boolean }[]; wait: string[] | null };
+export type Cancel = { spot: number; name: string; clientId: string | null; at: string; late: boolean; base?: boolean };
+export type Room = { here: number[] | null; cancels: Cancel[]; added: { spot: number; clientId: string; paid: boolean }[]; wait: string[] | null };
 export type RoleName = "Dueño" | "Recepción" | "Coach";
 export type StaffMember = { id: string; name: string; role: RoleName };
 export type Notice = { id: string; at: string; title: string; body: string; to: string; count: number };
-export type Prefs = { cancelHours: number; earlyHours: number; refund: boolean; autoWait: boolean; payLater: boolean };
+export type Prefs = { cancelHours: number; strikes: number; fine: number; autoWait: boolean };
 
 export const SECTIONS = ["Inicio", "Reservas", "Clientes", "Vender", "Caja", "Reportes", "Números", "Coaches", "Ajustes"] as const;
 export type Section = (typeof SECTIONS)[number];
@@ -61,6 +65,7 @@ export type Admin = {
   coupons: Coupon[];
   rooms: Record<string, Room>;
   rates: Record<string, number>;
+  bonus: number;
   prefs: Prefs;
   staff: StaffMember[];
   access: Record<"Recepción" | "Coach", Section[]>;
@@ -68,9 +73,11 @@ export type Admin = {
   reminded: string[];
 };
 
-const VERSION = 2;
+const VERSION = 3;
 const STORE = "caamp-demo-admin";
 export const RATE = 250;
+export const FREQUENT = 4;
+const PREFS: Prefs = { cancelHours: 3, strikes: 3, fine: 300, autoWait: true };
 export const PAST = [214300, 241800, 268500, 301200, 335400];
 export const EXPENSES = ["Renta", "Nómina staff", "Luz", "Agua", "Internet", "Limpieza", "Publicidad", "Insumos", "Otros"];
 
@@ -96,7 +103,7 @@ function expiry(plan: Plan, from: Date) {
   return date.toISOString();
 }
 
-export function seedAdmin(): Admin {
+export function seedAdmin(classes: DemoClass[]): Admin {
   const random = randomizer(2026);
   const now = new Date();
   const first = new Date(now.getFullYear(), now.getMonth(), 1, 6).getTime();
@@ -117,7 +124,7 @@ export function seedAdmin(): Admin {
     const plan = PLANS.find((item) => item.id === planId);
     const at = new Date(first + random() * (now.getTime() - first));
     const used = plan?.classes ? Math.min(plan.classes, Math.floor(random() * (plan.classes + 1))) : 0;
-    const care = index % 9 === 2 ? CARE[index % CARE.length] : null;
+    const care = index < NAMES.length ? careOf(name) : index % 14 === 2 ? CARE[index % 2] : null;
     const id = `c${index}`;
     clients.push({
       id,
@@ -130,6 +137,8 @@ export function seedAdmin(): Admin {
       away: plan ? Math.floor(random() * 6) : 20 + (index % 25),
       visits: plan ? (plan.classes ? used : 2 + Math.floor(random() * 15)) : 0,
       debt: 0,
+      strikes: index === 30 || index === 47 ? 3 : index % 17 === 8 ? 2 : index % 13 === 4 ? 1 : 0,
+      fine: index === 30 || index === 47 ? PREFS.fine : 0,
       waiver: index % 11 !== 5,
       care: care ? `${care.health[0]}. ${care.note}` : "",
       emergency: `${NAMES[(index + 5) % NAMES.length].split(" ")[0]}, 662 555 ${String(2000 + ((index * 53) % 7000))}`,
@@ -148,6 +157,11 @@ export function seedAdmin(): Admin {
   for (const name of ["Iván Castro", "Regina Mora"]) tune(name, { planId: "mcv", left: null, expires: soon(1), debt: 1850 });
   tune("Marco Peña", { away: 14 });
   tune("Carla Núñez", { away: 16 });
+
+  // Quien ya aparece con cancelación tardía en estos días lleva por lo menos un strike.
+  for (const item of classes.filter((other) => Math.abs(other.start.getTime() - now.getTime()) < 7 * DAY)) {
+    for (const cancel of sampleCancels(item)) if (cancel.late) tune(cancel.name, { strikes: Math.max(1, clients.find((client) => client.name === cancel.name)!.strikes) });
+  }
 
   const products: Product[] = [
     { id: "agua", name: "Agua", price: 25, stock: 48 },
@@ -191,11 +205,12 @@ export function seedAdmin(): Admin {
     ],
     rooms: {},
     rates: {},
-    prefs: { cancelHours: 4, earlyHours: 8, refund: true, autoWait: true, payLater: false },
+    bonus: 100,
+    prefs: PREFS,
     staff: [
       { id: "t1", name: "Tú", role: "Dueño" },
-      { id: "t2", name: "Recepción mañana", role: "Recepción" },
-      { id: "t3", name: "Recepción tarde", role: "Recepción" },
+      { id: "t2", name: "Front desk mañana", role: "Recepción" },
+      { id: "t3", name: "Front desk tarde", role: "Recepción" },
     ],
     access: { Recepción: ["Reservas", "Clientes", "Vender", "Caja"], Coach: ["Reservas"] },
     notices: [],
@@ -203,12 +218,21 @@ export function seedAdmin(): Admin {
   };
 }
 
-export function loadAdmin(): Admin {
+/** Las reglas que se editan en Ajustes, para usarlas también en la vista de cliente. */
+export function loadPrefs(): Prefs {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORE) ?? "null") as Admin | null;
+    if (saved?.version === VERSION) return saved.prefs;
+  } catch {}
+  return PREFS;
+}
+
+export function loadAdmin(classes: DemoClass[]): Admin {
   try {
     const saved = JSON.parse(localStorage.getItem(STORE) ?? "null") as Admin | null;
     if (saved?.version === VERSION && saved.month === toISODate(new Date()).slice(0, 7)) return saved;
   } catch {}
-  return seedAdmin();
+  return seedAdmin(classes);
 }
 
 export function saveAdmin(state: Admin) {
@@ -217,27 +241,34 @@ export function saveAdmin(state: Admin) {
   } catch {}
 }
 
-export type AppData = { owned: OwnedPlan[]; bookings: Record<string, { spot: number }>; user: string };
+export type AppCancel = { key: string; spot: number; at: string; late: boolean };
+export type AppData = { owned: OwnedPlan[]; bookings: Record<string, { spot: number }>; user: string; cancels: AppCancel[]; fines: { at: string; amount: number }[] };
 export function loadApp(): AppData {
   try {
     const saved = JSON.parse(localStorage.getItem("caamp-demo-app") ?? "null");
-    return { owned: saved?.owned ?? [], bookings: saved?.bookings ?? {}, user: saved?.user ?? "" };
+    return { owned: saved?.owned ?? [], bookings: saved?.bookings ?? {}, user: saved?.user ?? "", cancels: saved?.cancels ?? [], fines: saved?.fines ?? [] };
   } catch {
-    return { owned: [], bookings: {}, user: "" };
+    return { owned: [], bookings: {}, user: "", cancels: [], fines: [] };
   }
 }
 
 /** Las compras hechas en la vista de cliente también cuentan como ventas. */
 export function appSales(app: AppData): Sale[] {
-  return app.owned.map((owned) => {
+  const client = app.user ? `${app.user} (tú)` : "Tu compra en la demo";
+  const fines: Sale[] = app.fines.map((fine) => ({ id: `fine-${fine.at}`, at: fine.at, clientId: null, client, items: [{ kind: "fine", ref: "fine", label: FINE_LABEL, qty: 1, price: fine.amount }], discount: 0, total: fine.amount, method: "En línea", paid: true, you: true }));
+  const plans: Sale[] = app.owned.map((owned) => {
     const plan = planOf(owned);
     const at = new Date(Number(owned.uid.split("-").pop())).toISOString();
-    return { id: owned.uid, at, clientId: null, client: app.user ? `${app.user} (tú)` : "Tu compra en la demo", items: [{ kind: "plan", ref: plan.id, label: plan.name, qty: 1, price: plan.price }], discount: 0, total: plan.price, method: "En línea", paid: true, you: true };
+    return { id: owned.uid, at, clientId: null, client, items: [{ kind: "plan", ref: plan.id, label: plan.name, qty: 1, price: plan.price }], discount: 0, total: plan.price, method: "En línea", paid: true, you: true };
   });
+  return [...plans, ...fines];
 }
 
-export type Status = "Activo" | "Por vencer" | "Vencido" | "Congelado" | "Debe";
+export const FINE_LABEL = "Multa por cancelar tarde";
+
+export type Status = "Multa" | "Activo" | "Por vencer" | "Vencido" | "Congelado" | "Debe";
 export function statusOf(client: Client): Status {
+  if (client.fine) return "Multa";
   if (client.debt) return "Debe";
   if (client.frozen) return "Congelado";
   const days = daysTo(client.expires);
@@ -257,45 +288,127 @@ export function toggleFreeze(client: Client): Client {
   return { ...client, frozen: false, frozenAt: undefined, expires: new Date(new Date(client.expires).getTime() + paused).toISOString() };
 }
 
+/** true si ya pasó la hora límite para cancelar sin penalización. */
+export const isLate = (start: Date, hours: number, now = new Date()) => start.getTime() - now.getTime() < hours * 3600000;
+
+/** Cancelar tarde: pierde la clase y suma un strike. Al llegar al límite se le pone la multa. */
+export function addStrike(client: Client, prefs: Prefs): Client {
+  const strikes = client.strikes + 1;
+  return { ...client, strikes, fine: strikes >= prefs.strikes ? prefs.fine : client.fine };
+}
+
+export function removeStrike(client: Client, prefs: Prefs): Client {
+  const strikes = Math.max(0, client.strikes - 1);
+  return { ...client, strikes, fine: strikes >= prefs.strikes ? client.fine : 0 };
+}
+
+export function payFine(state: Admin, client: Client, method: Method): Admin {
+  const sale: Sale = { id: uid(), at: new Date().toISOString(), clientId: client.id, client: client.name, items: [{ kind: "fine", ref: "fine", label: FINE_LABEL, qty: 1, price: client.fine }], discount: 0, total: client.fine, method, paid: true };
+  return { ...state, sales: [...state.sales, sale], clients: state.clients.map((item) => (item.id === client.id ? { ...item, strikes: 0, fine: 0 } : item)) };
+}
+
+/** Al venderle un plan, se cobran las clases que tomó sin tener uno. */
+export function settleRooms(state: Admin, clientId: string): Admin {
+  let used = 0;
+  const rooms = Object.fromEntries(Object.entries(state.rooms).map(([key, room]) => [key, { ...room, added: room.added.map((entry) => {
+    if (entry.clientId !== clientId || entry.paid) return entry;
+    used++;
+    return { ...entry, paid: true };
+  }) }]));
+  return { ...state, rooms, clients: state.clients.map((client) => (client.id === clientId && client.left !== null ? { ...client, left: Math.max(0, client.left - used) } : client)) };
+}
+
+/** Cancelaciones de ejemplo, siempre las mismas para cada clase. */
+function sampleCancels(item: DemoClass): Cancel[] {
+  const inside = new Set(roster(item, undefined, "").map((person) => person.name));
+  const names = NAMES.filter((name) => !inside.has(name));
+  const free = ROWS.flat().filter((spot) => !item.taken.includes(spot));
+  const luck = hash(`${item.key}c`);
+  const hours: number[] = [];
+  if (item.taken.length < SPOTS) {
+    if (item.taken.length === SPOTS - 1 || luck % 6 === 0) hours.push(0.5 + (luck % 20) / 10);
+    if (luck % 3 === 1 && free.length > 1) hours.push(4 + (luck % 15));
+  }
+  return hours.map((before, index) => ({ spot: free[index], name: names[index], clientId: null, at: new Date(item.start.getTime() - before * 3600000).toISOString(), late: before < 3 }));
+}
+
+/** Clases que ha tomado un cliente con un coach este mes. */
+export const visitsWith = (client: Client, coachId: string) => Math.min(client.visits, hash(`${client.id}|${coachId}`) % 9);
+
 export type Seat = { spot: number; name: string; client?: Client; care: string; first: boolean; you: boolean; paid: boolean };
 export function roomOf(state: Admin, app: AppData, item: DemoClass) {
-  const room: Room = state.rooms[item.key] ?? { here: [], gone: [], added: [], wait: null };
+  const room: Room = state.rooms[item.key] ?? { here: null, cancels: [], added: [], wait: null };
   const byName = new Map(state.clients.map((client) => [client.name, client]));
   const byId = new Map(state.clients.map((client) => [client.id, client]));
   const base = roster(item, app.bookings[item.key]?.spot, app.user);
+  const out = new Set(room.cancels.filter((cancel) => cancel.base).map((cancel) => cancel.spot));
   const seats: Seat[] = [
     ...base
-      .filter((person) => !room.gone.includes(person.spot))
+      .filter((person) => person.you || !out.has(person.spot))
       .map((person) => ({
         spot: person.spot,
         name: person.you ? `${person.name} (tú)` : person.name,
         client: person.you ? undefined : byName.get(person.name),
         care: person.health.length ? `${person.health.join(", ")}. ${person.note}` : "",
-        first: person.first,
+        first: person.you ? person.first : (byName.get(person.name)?.visits ?? 0) <= 1,
         you: !!person.you,
         paid: true,
       })),
     ...room.added.map((entry) => {
       const client = byId.get(entry.clientId);
-      return { spot: entry.spot, name: client?.name ?? "Cliente", client, care: client?.care ?? "", first: false, you: false, paid: entry.paid };
+      return { spot: entry.spot, name: client?.name ?? "Cliente", client, care: client?.care ?? "", first: client?.visits === 0, you: false, paid: entry.paid };
     }),
   ].sort((a, b) => a.spot - b.spot);
+
+  const now = new Date();
+  const cancels: Cancel[] = [
+    ...sampleCancels(item).filter((cancel) => new Date(cancel.at) <= now),
+    ...room.cancels,
+    ...app.cancels.filter((cancel) => cancel.key === item.key).map((cancel) => ({ ...cancel, name: `${app.user || "Tú"} (tú)`, clientId: null })),
+  ].sort((a, b) => b.at.localeCompare(a.at));
+
   // Las clases llenas traen dos personas en espera, para poder probar la lista.
   const wait = room.wait ?? (item.taken.length === SPOTS ? NAMES.filter((name) => !base.some((person) => person.name === name)).slice(0, 2).map((name) => byName.get(name)!.id) : []);
-  return { room: { ...room, wait }, seats, wait: wait.map((id) => byId.get(id)).filter((client) => client !== undefined) };
+  const ended = endOf(item) < now;
+  const missing = hash(item.key) % 3 === 0 ? seats[hash(item.key) % Math.max(1, seats.length)]?.spot : undefined;
+  const here = room.here ?? (ended ? seats.map((seat) => seat.spot).filter((spot) => spot !== missing) : []);
+  // Para el bono, quien canceló tarde cuenta como si hubiera ocupado su lugar.
+  // Cada persona cuenta una vez, y no cuenta si volvió a entrar.
+  const late = new Set(cancels.filter((cancel) => cancel.late && !seats.some((seat) => seat.name === cancel.name)).map((cancel) => cancel.name));
+  const counted = Math.min(SPOTS, seats.length + late.size);
+  return { room: { ...room, here, wait }, seats, cancels, counted, full: counted >= SPOTS, ended, wait: wait.map((id) => byId.get(id)).filter((client) => client !== undefined) };
 }
 
-export type CoachPay = { id: string; name: string; photo: string | null; week: number; count: number; rate: number; total: number; fill: number };
-/** Clases del mes estimadas a partir del horario real de los próximos 7 días. */
-export function payroll(state: Admin, classes: DemoClass[]): CoachPay[] {
-  const weeks = new Date().getDate() / 7;
+export type PayRow = { item: DemoClass; ended: boolean; seats: number; late: number; full: boolean; pay: number };
+/** Pago por clase de un coach. El bono solo se suma cuando la clase ya se dio. */
+export function payRows(state: Admin, app: AppData, classes: DemoClass[], coachId: string): PayRow[] {
+  const rate = state.rates[coachId] ?? RATE;
+  return classes
+    .filter((item) => item.coaches.some((coach) => String(coach.id) === coachId))
+    .map((item) => {
+      const { seats, cancels, full, ended } = roomOf(state, app, item);
+      return { item, ended, seats: seats.length, late: cancels.filter((cancel) => cancel.late).length, full, pay: rate + (ended && full ? state.bonus : 0) };
+    });
+}
+
+export type CoachPay = { id: string; name: string; photo: string | null; count: number; full: number; rate: number; total: number; fill: number };
+/** Nómina de las clases ya dadas en el periodo que se le pase. */
+export function payroll(state: Admin, app: AppData, classes: DemoClass[]): CoachPay[] {
   const coaches = new Map(classes.flatMap((item) => item.coaches).map((coach) => [coach.id, coach]));
   return [...coaches.values()]
     .map((coach) => {
-      const own = classes.filter((item) => item.coaches.some((other) => other.id === coach.id));
-      const count = Math.round(own.length * weeks);
-      const rate = state.rates[coach.id] ?? RATE;
-      return { id: String(coach.id), name: coach.name, photo: coach.photo_url ?? null, week: own.length, count, rate, total: count * rate, fill: own.reduce((sum, item) => sum + item.taken.length, 0) / (own.length * SPOTS) };
+      const id = String(coach.id);
+      const rows = payRows(state, app, classes, id).filter((row) => row.ended);
+      return {
+        id,
+        name: coach.name,
+        photo: coach.photo_url ?? null,
+        count: rows.length,
+        full: rows.filter((row) => row.full).length,
+        rate: state.rates[id] ?? RATE,
+        total: rows.reduce((sum, row) => sum + row.pay, 0),
+        fill: rows.length ? rows.reduce((sum, row) => sum + row.seats, 0) / (rows.length * SPOTS) : 0,
+      };
     })
     .sort((a, b) => b.total - a.total);
 }
