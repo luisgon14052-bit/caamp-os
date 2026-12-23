@@ -1,15 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 
-import { clock, dayLabel } from "@/lib/booking-demo";
-import { useSite } from "./site-shell";
+import { clock, dayLabel, type DemoDay } from "@/lib/booking-demo";
+import { RESERVE_URL } from "@/lib/site";
 import s from "./site.module.css";
 
 /** La misma cuenta regresiva de la TV de recepción, con el mismo horario. */
-export function NextClass() {
-  const { days } = useSite();
+export function NextClass({ days }: { days: DemoDay[] }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000);
@@ -19,10 +17,10 @@ export function NextClass() {
   const next = days.flatMap((day) => day.classes).sort((a, b) => a.start.getTime() - b.start.getTime()).find((item) => item.start.getTime() > now);
   if (!next) {
     return (
-      <Link href="/web/estudio" className={s.next}>
+      <a href={RESERVE_URL} target="_blank" rel="noreferrer" className={s.next}>
         <strong>Ven a entrenar</strong>
-        <span className={s.nextGo}>Ver horario</span>
-      </Link>
+        <span className={s.nextGo}>Reservar lugar</span>
+      </a>
     );
   }
   const left = Math.floor((next.start.getTime() - now) / 1000);
@@ -32,7 +30,7 @@ export function NextClass() {
   const coach = next.coaches.map((item) => item.name).join(" + ");
 
   return (
-    <Link href="/reservas" className={s.next}>
+    <a href={RESERVE_URL} target="_blank" rel="noreferrer" className={s.next}>
       <span className={s.nextWhat}>
         <span>La siguiente clase empieza en</span>
         <strong>{next.name}{coach ? ` con ${coach}` : ""}</strong>
@@ -40,6 +38,6 @@ export function NextClass() {
       </span>
       <time className={s.count} aria-hidden="true">{count}</time>
       <span className={s.nextGo}>Reservar lugar</span>
-    </Link>
+    </a>
   );
 }

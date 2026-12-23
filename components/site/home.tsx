@@ -26,7 +26,7 @@ const QUESTIONS = [
 ];
 
 export function Home() {
-  const { content } = useSite();
+  const { content, days } = useSite();
   return (
     <>
       <section className={s.doors} aria-label="Qué hay en CAAMP">
@@ -44,7 +44,7 @@ export function Home() {
           </div>
         ))}
       </section>
-      <NextClass />
+      <NextClass days={days} />
 
       <section className={s.method}>
         <div>

@@ -7,7 +7,7 @@ import { Camera, MoveVertical } from "lucide-react";
 import { toast } from "sonner";
 
 import { loadDemo, type DemoDay } from "@/lib/booking-demo";
-import { INSTAGRAM, PHOTOS, loadSite, updateSite, uploadPhoto, type SiteContent, type Slot } from "@/lib/site";
+import { INSTAGRAM, PHOTOS, RESERVE_URL, loadSite, updateSite, uploadPhoto, type SiteContent, type Slot } from "@/lib/site";
 import s from "./site.module.css";
 
 type Site = {
@@ -73,7 +73,7 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
         <header className={s.header}>
           <Link href="/web" aria-label="CAAMP, inicio" className={s.logo} />
           <nav aria-label="Principal" className={s.nav}>{nav}</nav>
-          <Link href="/reservas" className={s.reserve}>Reservar</Link>
+          <a href={RESERVE_URL} target="_blank" rel="noreferrer" className={s.reserve}>Reservar</a>
         </header>
         <main key={pathname} className={s.main}>{children}</main>
         <footer className={s.footer}>

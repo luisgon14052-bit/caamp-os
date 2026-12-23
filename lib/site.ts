@@ -23,6 +23,10 @@ export type Slot = "estudio" | "linea" | "proformance" | "metodo" | "Upper body"
 export type SiteContent = { photos: Partial<Record<Slot, Photo>>; videos: Video[]; events: SiteEvent[]; whatsapp: string };
 
 export const BUY_URL = "https://www.caampstudio.mx/pricing-plans/list";
+/** Reservas mientras CAAMP siga en Cycling Boost. La página /boost manda a la tienda que toca. */
+export const RESERVE_URL = "/boost";
+export const BOOST_IOS = "https://apps.apple.com/mx/app/boost-bookings/id1582304603";
+export const BOOST_ANDROID = "https://play.google.com/store/apps/details?id=com.jmerasystems.studiosapp";
 export const INSTAGRAM = "https://www.instagram.com/caamp.mx";
 export const ONLINE_PRICE = 399;
 
