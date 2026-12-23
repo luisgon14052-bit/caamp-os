@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Pencil, Plus } from "lucide-react";
 
 import { Field, Modal, inputClass, primaryClass, secondaryClass } from "@/components/ui/modal";
-import { INSTAGRAM, whatsappUrl, type SiteEvent } from "@/lib/site";
+import { askUrl, type SiteEvent } from "@/lib/site";
 import { PILLARS } from "./home";
 import { PhotoTools, SitePhoto, useSite } from "./site-shell";
 import s from "./site.module.css";
@@ -13,7 +13,7 @@ export function Proformance() {
   const { content, editing } = useSite();
   const [form, setForm] = useState<SiteEvent | "new" | null>(null);
   const [phone, setPhone] = useState(false);
-  const ask = (name: string) => (content.whatsapp ? whatsappUrl(content.whatsapp, `Hola, quiero información de ${name}.`) : INSTAGRAM);
+  const ask = (name: string) => askUrl(content.whatsapp, name);
 
   return (
     <>

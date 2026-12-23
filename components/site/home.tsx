@@ -56,11 +56,15 @@ export function Home() {
 
       <section className={s.band}>
         <div className={s.bandTop}>
-          <h2>Tu clase, a la hora que puedas.</h2>
-          <Link href="/web/en-linea" className={s.light}>Ver todas las clases</Link>
+          <h2>{content.videos.length ? "Tu clase, a la hora que puedas." : "Muy pronto, clases nuevas en línea."}</h2>
+          <Link href="/web/en-linea" className={s.light}>{content.videos.length ? "Ver todas las clases" : "Conocer más"}</Link>
         </div>
-        <div className={s.rail}>{content.videos.slice(0, 6).map((video) => <VideoCard key={video.id} video={video} />)}</div>
-        <p className={s.soft}>{money(ONLINE_PRICE)} por un mes de acceso a todo.</p>
+        {content.videos.length ? (
+          <>
+            <div className={s.rail}>{content.videos.slice(0, 6).map((video) => <VideoCard key={video.id} video={video} />)}</div>
+            <p className={s.soft}>{money(ONLINE_PRICE)} por un mes de acceso a todo.</p>
+          </>
+        ) : null}
       </section>
 
       <section className={s.split}>

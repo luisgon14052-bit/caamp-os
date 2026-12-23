@@ -5,7 +5,7 @@ import { Plus } from "lucide-react";
 
 import { Field, Modal, inputClass, primaryClass, secondaryClass } from "@/components/ui/modal";
 import { money } from "@/lib/booking-plans";
-import { BUY_URL, FOCUS, ONLINE_PRICE, sourceOf, type Focus, type Video } from "@/lib/site";
+import { BUY_URL, askUrl, FOCUS, ONLINE_PRICE, sourceOf, type Focus, type Video } from "@/lib/site";
 import { PhotoTools, SitePhoto, useSite } from "./site-shell";
 import { VideoCard } from "./video-card";
 import s from "./site.module.css";
@@ -28,12 +28,21 @@ export function Online() {
         <PhotoTools slot="linea" name="En línea" />
         <div>
           <h1>Entrena con CAAMP donde estés.</h1>
-          <p>{money(ONLINE_PRICE)} por un mes de acceso a todas las clases.</p>
-          <a href={BUY_URL} className={s.green}>Empezar hoy</a>
+          {content.videos.length ? (
+            <>
+              <p>{money(ONLINE_PRICE)} por un mes de acceso a todas las clases.</p>
+              <a href={BUY_URL} className={s.green}>Empezar hoy</a>
+            </>
+          ) : (
+            <>
+              <p>Estamos preparando clases nuevas. Escríbenos y te avisamos cuando abran.</p>
+              <a href={askUrl(content.whatsapp, "las clases en línea")} target="_blank" rel="noreferrer" className={s.green}>Quiero que me avisen</a>
+            </>
+          )}
         </div>
       </section>
 
-      <section className={s.library}>
+      {content.videos.length || editing ? <section className={s.library}>
         <div className={s.chips} role="group" aria-label="Qué quieres entrenar">
           {filters.map((name) => (
             <button key={name} type="button" aria-pressed={name === active} onClick={() => setFilter(name)}>{name}</button>
@@ -46,7 +55,7 @@ export function Online() {
           ) : null}
           {videos.map((video) => <VideoCard key={video.id} video={video} onEdit={() => setForm(video)} />)}
         </div>
-      </section>
+      </section> : null}
       {editing ? (
         <section className={s.library}>
           <h2>Fotos de portada</h2>

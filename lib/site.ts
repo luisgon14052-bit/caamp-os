@@ -44,29 +44,12 @@ export const PHOTOS: Record<Slot, Photo> = {
   Barre: { url: wix("88bcac_c4586f8fb8264bca8bad0cf7dcf29eb2~mv2.jpg"), y: 30 },
 };
 
-const seed = (title: string, coach: string, focus: Focus, minutes: number, program = false): Video => ({
-  id: `${coach}-${title}`.toLowerCase().replace(/\W+/g, "-"),
-  title, coach, focus, minutes, program, gear: "", url: "",
-});
-
-/** Las clases que ya estaban en la página actual, con el nombre ordenado. */
+/** Las clases viejas de Wix no se pasan: la sección arranca vacía hasta que se suban las nuevas. */
 export const START: SiteContent = {
   photos: {},
   events: [],
   whatsapp: "",
-  videos: [
-    seed("Upper push", "MISA", "Upper body", 42, true),
-    seed("Lower body", "DUSTEN", "Lower body", 40, true),
-    seed("Upper push", "SOFIA", "Upper body", 45),
-    seed("Quads", "SEBAS", "Lower body", 44),
-    seed("Barre", "SOFIT", "Barre", 41),
-    seed("Upper pull", "CAAP", "Upper body", 49),
-    seed("Core day", "SOFIA", "Core", 43),
-    seed("Glute day", "DUSTEN", "Lower body", 47),
-    seed("Core", "BACA", "Core", 41),
-    seed("Full body", "DUSTEN", "Full body", 44),
-    seed("Pull day x2", "CAAP", "Upper body", 54),
-  ],
+  videos: [],
 };
 
 const FOLDER = "site";
@@ -127,6 +110,9 @@ export function sourceOf(link: string): Source | null {
   }
   return /\.(mp4|webm)$/i.test(url.pathname) ? { kind: "file", src: url.href } : null;
 }
+
+/** WhatsApp del estudio si ya está puesto; si no, Instagram. */
+export const askUrl = (phone: string, name: string) => (phone ? whatsappUrl(phone, `Hola, quiero información de ${name}.`) : INSTAGRAM);
 
 export const whatsappUrl = (phone: string, text: string) => {
   const digits = phone.replace(/\D/g, "");
