@@ -62,7 +62,9 @@ export async function loadSite(): Promise<SiteContent> {
   if (!files.some((file) => file.name === FILE)) return START;
   const { data, error: failed } = await bucket().download(`${FOLDER}/${FILE}`, {}, { cache: "no-store" });
   if (failed) throw failed;
-  return { ...START, ...(JSON.parse(await data.text()) as Partial<SiteContent>) };
+  const content = { ...START, ...(JSON.parse(await data.text()) as Partial<SiteContent>) };
+  // Las clases viejas quedaron guardadas sin video. No se muestran.
+  return { ...content, videos: content.videos.filter((video) => video.url) };
 }
 
 /** Parte de lo último guardado, para no borrar lo que otra persona acaba de cambiar. */
