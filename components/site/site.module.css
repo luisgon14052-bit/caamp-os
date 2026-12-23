@@ -168,7 +168,7 @@
 /* Piezas que se muestran dentro de Wix */
 .embed { min-height: 0; }
 .embed .next { height: 100vh; min-height: 0; }
-.embed .week { padding-top: 40px; }
+.embed .week { padding-top: 150px; }
 .boost { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 32px 24px; text-align: center; }
 .boost .logo { margin-bottom: 20px; background-position: center; }
 .boost h1 { max-width: 14ch; font-size: clamp(36px, 7vw, 68px); }
