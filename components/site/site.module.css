@@ -88,8 +88,8 @@
 .faq details p { max-width: 60ch; padding: 0 40px 26px 0; color: #d0d0d4; }
 
 .hero { position: relative; display: flex; min-height: min(760px, calc(100svh - 160px)); align-items: flex-end; overflow: hidden; background: #111; }
-.hero > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 20%, rgb(0 0 0 / 0.55) 60%, #000); }
+.hero > img { position: absolute; inset: 0; width: 100%; height: calc(100% - 2px); object-fit: cover; }
+.hero::after { content: ""; position: absolute; inset: 0 0 -2px; background: linear-gradient(transparent 20%, rgb(0 0 0 / 0.55) 60%, #000); }
 .hero > div:last-child { position: relative; z-index: 1; padding: 200px var(--side) 56px; }
 .hero h1 { max-width: 13ch; font-size: clamp(42px, 6.6vw, 104px); }
 .pro h1 { max-width: none; font-size: clamp(36px, 9.6vw, 168px); }
@@ -170,7 +170,7 @@
 @media (max-width: 860px) {
   .header { display: flex; justify-content: space-between; height: 64px; }
   .nav { display: none; }
-  .tabs { position: sticky; z-index: 20; bottom: max(12px, env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(3, 1fr); margin: 0 12px; border: 1px solid #38383c; border-radius: 30px; padding: 5px; background: #161618; font-size: 14.5px; font-weight: 500; text-align: center; }
+  .tabs { position: sticky; z-index: 20; bottom: max(12px, env(safe-area-inset-bottom)); display: grid; grid-template-columns: 1fr 1fr 1.4fr; margin: 0 12px; border: 1px solid #38383c; border-radius: 30px; padding: 5px; background: #161618; font-size: 14.5px; font-weight: 500; text-align: center; }
   .tabs a { border-radius: 25px; padding: 13px 0; color: #d0d0d4; }
   .tabs a[aria-current] { background: #3a3a3f; color: #fff; }
   .doors { height: calc(100svh - 64px - 44px - 246px); flex-direction: column; min-height: 420px; }
@@ -179,8 +179,8 @@
   .doorGo { display: none; }
   .next { display: grid; grid-template-columns: 1fr auto; gap: 10px 16px; padding: 20px; }
   .nextWhat { grid-column: 1 / -1; }
-  .count { margin: 0; font-size: 58px; }
-  .nextGo { padding: 14px 20px; }
+  .count { margin: 0; font-size: min(13vw, 54px); }
+  .nextGo { padding: 14px 18px; white-space: nowrap; }
   .method, .faq, .dates, .split, .plans { grid-template-columns: 1fr; }
   .method { align-items: start; }
   .splitPhoto { min-height: 0; aspect-ratio: 5 / 4; }
