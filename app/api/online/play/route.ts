@@ -1,4 +1,4 @@
-import { Refusal, admin, bunny, customer, hasAccess, route, sha256 } from "@/lib/online/server";
+import { Refusal, admin, cloudflare, customer, hasAccess, route } from "@/lib/online/server";
 
 const HOURS = 4;
 
@@ -13,7 +13,19 @@ export const POST = route(async (request) => {
   if (error) throw error;
   if (!data || (!data.published && !staff)) throw new Refusal("No encontramos esa clase.", 404);
 
-  const { library, token } = bunny();
-  const expires = Math.floor(Date.now() / 1000) + HOURS * 3600;
-  return { url: `https://player.mediadelivery.net/embed/${library}/${data.video_id}?token=${await sha256(token + data.video_id + expires)}&expires=${expires}&autoplay=true` };
+  const details = await cloudflare(`/${data.video_id}`);
+  if (!details.ok) throw new Error(`Cloudflare: ${details.status} ${await details.text()}`);
+  const { result: video } = (await details.json()) as { result: { readyToStream: boolean; customerCode?: string; preview?: string; status?: { state?: string } } };
+  if (video.status?.state === "error") throw new Refusal("Este video no se pudo procesar. Hay que subirlo otra vez.", 409);
+  if (!video.readyToStream) throw new Refusal("Esta clase se está preparando. Intenta en unos minutos.", 409);
+
+  const signed = await cloudflare(`/${data.video_id}/token`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ exp: Math.floor(Date.now() / 1000) + HOURS * 3600, downloadable: false }),
+  });
+  if (!signed.ok) throw new Error(`Cloudflare: ${signed.status} ${await signed.text()}`);
+  const { result } = (await signed.json()) as { result: { token: string } };
+  const host = video.customerCode ? `customer-${video.customerCode}.cloudflarestream.com` : new URL(video.preview!).host;
+  return { url: `https://${host}/${result.token}/iframe?autoplay=true` };
 });

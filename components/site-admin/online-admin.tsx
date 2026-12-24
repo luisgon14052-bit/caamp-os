@@ -50,7 +50,7 @@ export function OnlineAdmin() {
         <p className="mt-1 text-zinc-400">Lo que cambies aquí se guarda al momento.</p>
         {!status.open ? <p className="mt-4 rounded-xl border border-zinc-700 p-4 text-zinc-300">Todavía no está abierto al público. Solo tu equipo ve las clases y las suscripciones.</p> : null}
         <div className="mt-5 space-y-4">
-          {status.videos ? <NewClass onDone={load} /> : <p className="text-zinc-300">Falta conectar Bunny para poder subir videos.</p>}
+          {status.videos ? <NewClass onDone={load} /> : <p className="text-zinc-300">Falta conectar Cloudflare para poder subir videos.</p>}
           {classes.map((item) => <ClassRow key={item.id} item={item} onChange={load} onPlay={() => setPlaying(item)} />)}
         </div>
       </section>
@@ -99,14 +99,13 @@ function NewClass({ onDone }: { onDone: () => void }) {
     setPercent(0);
     try {
       const title = file.name.replace(/\.[^.]+$/, "").slice(0, 60);
-      const permit = await callOnline<{ endpoint: string; headers: Record<string, string> }>("upload", { title });
+      const permit = await callOnline<{ url: string }>("upload", { title, size: file.size });
       await new Promise<void>((resolve, reject) => {
         upload.current = new tus.Upload(file, {
-          endpoint: permit.endpoint,
-          headers: permit.headers,
+          uploadUrl: permit.url,
+          chunkSize: 50 * 1024 * 1024,
           retryDelays: [0, 3000, 5000, 10000, 20000, 60000],
           storeFingerprintForResuming: false,
-          metadata: { filetype: file.type, title },
           onError: reject,
           onProgress: (sent, total) => setPercent(Math.floor((sent / total) * 100)),
           onSuccess: () => resolve(),

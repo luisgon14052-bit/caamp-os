@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, CalendarDays, Check, ShoppingBag, Ticket, User } from "lucide-react";
+import { ArrowLeft, CalendarDays, Check, CirclePlay, ShoppingBag, Ticket, User } from "lucide-react";
 
 import {
   COACH_SPOT,
@@ -19,6 +19,7 @@ import { buy, duration, money, pickPlan, planOf, plural, type OwnedPlan, type Pl
 import { toISODate } from "@/lib/dates";
 import { isLate, lateReason, loadPrefs, type AppCancel, type Prefs } from "@/lib/admin-demo";
 import { rememberMe } from "@/lib/demo-people";
+import { ClipPlayer, ONLINE_EMPTY, OnDemand, OnlineCheckout, sampleClips, type Clip, type OnlineState } from "./on-demand";
 import { CoachView } from "./coach-view";
 import { Onboarding } from "./onboarding";
 import { StrikeHistory } from "./strike-history";
@@ -28,9 +29,9 @@ import s from "./booking-demo.module.css";
 
 const STORE = "caamp-demo-app";
 type Bookings = Record<string, { spot: number; plan: string }>;
-type Saved = { bookings: Bookings; owned: OwnedPlan[]; checkIns: CheckIn[]; user: string | null; cancels: AppCancel[]; strikes: number; fines: { at: string; amount: number }[] };
-const EMPTY: Saved = { bookings: {}, owned: [], checkIns: [], user: null, cancels: [], strikes: 0, fines: [] };
-type Tab = "classes" | "mine" | "shop" | "profile";
+type Saved = { bookings: Bookings; owned: OwnedPlan[]; checkIns: CheckIn[]; user: string | null; cancels: AppCancel[]; strikes: number; fines: { at: string; amount: number }[]; online: OnlineState };
+const EMPTY: Saved = { bookings: {}, owned: [], checkIns: [], user: null, cancels: [], strikes: 0, fines: [], online: ONLINE_EMPTY };
+type Tab = "classes" | "mine" | "online" | "shop" | "profile";
 const CENTER = { x: 195, y: 700 };
 type Point = { x: number; y: number };
 
@@ -74,6 +75,8 @@ export function BookingDemo() {
   const blocked = strikes >= prefs.strikes;
   const [hello, setHello] = useState<{ name: string; isNew: boolean; closing: boolean } | null>(null);
   const [pass, setPass] = useState(false);
+  const [clip, setClip] = useState<Clip | null>(null);
+  const [joining, setJoining] = useState(false);
   const [arrived, setArrived] = useState<{ total: number; closing: boolean } | null>(null);
   const [checkout, setCheckout] = useState<Plan | null>(null);
   const [paid, setPaid] = useState<{ plan: Plan; renews: boolean; closing: boolean } | null>(null);
@@ -176,6 +179,8 @@ export function BookingDemo() {
     save(EMPTY);
     setHello(null);
     setPass(false);
+    setClip(null);
+    setJoining(false);
     setArrived(null);
     setWaiting([]);
     setCheckout(null);
@@ -204,7 +209,7 @@ export function BookingDemo() {
           Usa los horarios publicados del estudio. Los lugares ocupados son de ejemplo, y ninguna reserva ni compra es real.
         </p>
         <div className={s.roles} role="group" aria-label="Ver como">
-          <button type="button" aria-pressed={role === "client"} onClick={() => setRole("client")}>Cliente<small>Reserva, compra y ve su avance</small></button>
+          <button type="button" aria-pressed={role === "client"} onClick={() => setRole("client")}>Cliente<small>Reserva, compra y ve clases on demand</small></button>
           <button type="button" aria-pressed={role === "coach"} onClick={() => setRole("coach")}>Coach<small>Quién viene, frecuentes y su quincena</small></button>
           <Link href="/reservas/admin">Administración<small>Ingresos, ocupación y clientes</small></Link>
         </div>
@@ -216,7 +221,7 @@ export function BookingDemo() {
 
       <div className={s.device}>
         <div className={s.phone} ref={phone}>
-          <div className={s.home} data-behind={Boolean(open && !open.closing)} inert={Boolean(open || done || checkout || paid || pass || arrived || hello || (user === null && role === "client"))}>
+          <div className={s.home} data-behind={Boolean(open && !open.closing)} inert={Boolean(open || done || checkout || paid || pass || clip || joining || arrived || hello || (user === null && role === "client"))}>
             <header className={s.top}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/caamp-logo.png" alt="CAAMP" />
@@ -287,6 +292,14 @@ export function BookingDemo() {
                   )}
                 </div>
               </>
+            ) : tab === "online" ? (
+              <OnDemand
+                clips={sampleClips(coaches)}
+                state={saved.online}
+                onChange={(online) => save({ online })}
+                onOpen={setClip}
+                onSubscribe={() => setJoining(true)}
+              />
             ) : tab === "shop" ? (
               <Shop
                 key={owned.length}
@@ -354,6 +367,9 @@ export function BookingDemo() {
               <button type="button" aria-current={tab === "mine"} onClick={() => goTo("mine")}>
                 <Ticket size={22} /> Reservas
                 {mine.length ? <b key={mine.length}>{mine.length}</b> : null}
+              </button>
+              <button type="button" aria-current={tab === "online"} onClick={() => goTo("online")}>
+                <CirclePlay size={22} /> On demand
               </button>
               <button type="button" aria-current={tab === "shop"} onClick={() => goTo("shop")}>
                 <ShoppingBag size={22} /> Comprar
@@ -437,6 +453,27 @@ export function BookingDemo() {
                 save({ bookings, owned: [...owned, buy(checkout, renews)] });
                 setPaid({ plan: checkout, renews, closing: false });
                 setTimeout(() => setCheckout(null), 700);
+              }}
+            />
+          ) : null}
+
+          {clip && saved.online.active ? (
+            <ClipPlayer
+              key={clip.id}
+              clip={clip}
+              from={saved.online.progress[clip.id] ?? 0}
+              onClose={(seconds) => {
+                save({ online: { ...saved.online, progress: { ...saved.online.progress, [clip.id]: seconds } } });
+                setClip(null);
+              }}
+            />
+          ) : clip || joining ? (
+            <OnlineCheckout
+              clip={clip}
+              onClose={() => { setClip(null); setJoining(false); }}
+              onPaid={() => {
+                save({ online: { ...saved.online, active: true } });
+                setJoining(false);
               }}
             />
           ) : null}

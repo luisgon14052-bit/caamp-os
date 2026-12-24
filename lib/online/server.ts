@@ -12,15 +12,14 @@ const env = {
   supabase: process.env.SUPABASE_SECRET_KEY,
   stripe: process.env.STRIPE_SECRET_KEY,
   webhook: process.env.STRIPE_WEBHOOK_SECRET,
-  library: process.env.BUNNY_LIBRARY_ID,
-  bunny: process.env.BUNNY_API_KEY,
-  bunnyToken: process.env.BUNNY_TOKEN_KEY,
+  account: process.env.CLOUDFLARE_ACCOUNT_ID,
+  stream: process.env.CLOUDFLARE_STREAM_TOKEN,
 };
 /** Mientras no diga "true", solo el equipo ve y prueba las suscripciones. */
 export const isOpen = process.env.ONLINE_OPEN === "true";
 export const isLive = /^(sk|rk)_live_/.test(env.stripe ?? "");
 export const hasPayments = !!(env.supabase && env.stripe && env.webhook);
-export const hasVideos = !!(env.supabase && env.library && env.bunny && env.bunnyToken);
+export const hasVideos = !!(env.supabase && env.account && env.stream);
 
 /** Un error que sí se le puede enseñar a la persona. */
 export class Refusal extends Error {
@@ -36,12 +35,13 @@ const need = (value: string | undefined, name: string) => {
 export const admin = () => createClient<Database>(SUPABASE_URL, need(env.supabase, "SUPABASE_SECRET_KEY"), { auth: { persistSession: false, autoRefreshToken: false } });
 export const stripe = () => new Stripe(need(env.stripe, "STRIPE_SECRET_KEY"));
 export const webhookSecret = () => need(env.webhook, "STRIPE_WEBHOOK_SECRET");
-export const bunny = () => ({ library: need(env.library, "BUNNY_LIBRARY_ID"), key: need(env.bunny, "BUNNY_API_KEY"), token: need(env.bunnyToken, "BUNNY_TOKEN_KEY") });
-
-export async function sha256(text: string) {
-  const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-  return Buffer.from(hash).toString("hex");
-}
+/** Llama a Cloudflare Stream, donde se guardan los videos. */
+export const cloudflare = (path = "", init: RequestInit = {}) =>
+  fetch(`https://api.cloudflare.com/client/v4/accounts/${need(env.account, "CLOUDFLARE_ACCOUNT_ID")}/stream${path}`, {
+    ...init,
+    headers: { authorization: `Bearer ${need(env.stream, "CLOUDFLARE_STREAM_TOKEN")}`, ...init.headers },
+    cache: "no-store",
+  });
 
 /** Envuelve cada ruta: los errores esperados se explican y los demás solo quedan en el registro. */
 export function route(run: (request: Request) => Promise<unknown>) {
