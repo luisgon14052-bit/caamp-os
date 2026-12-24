@@ -5,10 +5,11 @@ import { useState } from "react";
 import { clock, dayLabel, type DemoDay } from "@/lib/booking-demo";
 import { studioNow } from "@/lib/dates";
 import type { SitePlan } from "@/lib/site";
+import { placesFor, placesText, type PlacesState } from "./use-places";
 import s from "./site.module.css";
 
 /** Horario de la TV, coaches y planes. */
-export function Timetable({ days, plans }: { days: DemoDay[]; plans: SitePlan[] }) {
+export function Timetable({ days, plans, live }: { days: DemoDay[]; plans: SitePlan[]; live?: PlacesState }) {
   const [picked, setPicked] = useState(0);
   const [now] = useState(() => studioNow().getTime());
   const day = days[picked];
@@ -19,6 +20,9 @@ export function Timetable({ days, plans }: { days: DemoDay[]; plans: SitePlan[] 
     <>
       <section className={s.week}>
         <h2>Esta semana</h2>
+        {live?.team && (live.team.note || !live.team.open) ? (
+          <p className={s.soft}>Solo lo ve tu equipo: {live.team.note || "los lugares de Boost todavía no son públicos."}</p>
+        ) : null}
         <div className={s.days} role="group" aria-label="Día">
           {days.map((item, index) => (
             <button key={item.date.getTime()} type="button" aria-pressed={index === picked} onClick={() => setPicked(index)}>
@@ -30,13 +34,18 @@ export function Timetable({ days, plans }: { days: DemoDay[]; plans: SitePlan[] 
         {day ? <h3>{dayLabel(day.date)}</h3> : null}
         {/* Reserva el alto del día con más clases, para que nada brinque al cambiar de día */}
         <ul style={{ minHeight: Math.max(1, ...days.map((item) => item.classes.length)) * 83 }}>
-          {classes.map((item) => (
-            <li key={item.key} data-past={item.start.getTime() < now || undefined}>
+          {classes.map((item) => {
+            const past = item.start.getTime() < now;
+            const free = live && !past ? placesFor(live.places, item.start) : undefined;
+            return <li key={item.key} data-past={past || undefined}>
               <time>{clock(item.start)}</time>
               <span><strong>{item.name}</strong>{item.focus ? <span>{item.focus}</span> : null}</span>
-              <span className={s.who}>{item.coaches.map((coach) => coach.name).join(" + ")}</span>
-            </li>
-          ))}
+              <span className={s.who}>
+                {item.coaches.map((coach) => coach.name).join(" + ")}
+                {free !== undefined ? <em data-full={free === 0 || undefined}>{placesText(free)}</em> : null}
+              </span>
+            </li>;
+          })}
           {day && !classes.length ? <li>Ese día no hay clases.</li> : null}
         </ul>
       </section>

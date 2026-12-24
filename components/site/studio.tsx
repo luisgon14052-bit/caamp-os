@@ -5,10 +5,12 @@ import { Contact } from "./contact";
 import { NextClass } from "./next-class";
 import { SitePhoto, useSite } from "./site-shell";
 import { Timetable } from "./timetable";
+import { usePlaces } from "./use-places";
 import s from "./site.module.css";
 
 export function Studio() {
   const { content, days } = useSite();
+  const live = usePlaces();
   return (
     <>
       <section className={s.hero}>
@@ -21,7 +23,7 @@ export function Studio() {
       </section>
       <NextClass days={days} />
 
-      <Timetable days={days} plans={content.plans} />
+      <Timetable days={days} plans={content.plans} live={live} />
 
       <section className={s.place}>
         <h2>Dónde estamos</h2>
