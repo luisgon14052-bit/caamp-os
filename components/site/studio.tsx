@@ -31,7 +31,7 @@ export function Studio() {
         </div>
         <div>
           <p>¿Tienes dudas? Escríbenos.</p>
-          <Contact about="el estudio" />
+          <Contact about="CAAMP" />
         </div>
       </section>
     </>
