@@ -18,8 +18,19 @@ const nextConfig: NextConfig = {
     ];
   },
   async headers() {
-    // Google solo debe mostrar caampstudio.mx, no la dirección de Vercel.
-    return [{ source: "/:path*", missing: site, headers: [{ key: "X-Robots-Tag", value: "noindex" }] }];
+    return [
+      // Google solo debe mostrar caampstudio.mx, no la dirección de Vercel.
+      { source: "/:path*", missing: site, headers: [{ key: "X-Robots-Tag", value: "noindex" }] },
+      // Ninguna otra página puede mostrar esta por dentro para engañar a alguien.
+      {
+        source: "/:path*",
+        headers: [
+          { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+        ],
+      },
+    ];
   },
 };
 
