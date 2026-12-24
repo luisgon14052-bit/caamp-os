@@ -55,4 +55,3 @@ export function placesFor(places: Record<string, number>, start: Date) {
   }
   return best?.free;
 }
-export const placesText = (free: number) => (free === 0 ? "Llena" : free === 1 ? "Queda 1 lugar" : `Quedan ${free} lugares`);

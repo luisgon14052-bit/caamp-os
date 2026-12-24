@@ -4,8 +4,9 @@ import { useState } from "react";
 
 import { clock, dayLabel, type DemoDay } from "@/lib/booking-demo";
 import { studioNow } from "@/lib/dates";
+import { placesText } from "@/lib/places";
 import type { SitePlan } from "@/lib/site";
-import { placesFor, placesText, type PlacesState } from "./use-places";
+import { placesFor, type PlacesState } from "./use-places";
 import s from "./site.module.css";
 
 /** Horario de la TV, coaches y planes. */

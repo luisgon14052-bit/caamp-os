@@ -1,13 +1,15 @@
 import "server-only";
 
+import { FEW } from "./places";
+
 /** Lee de Boost los lugares libres de cada clase, con una cuenta de cliente hecha solo para eso. Nunca reserva ni cambia nada. */
 const HOST = "https://boostapp.top";
 const env = { user: process.env.BOOST_EMAIL, password: process.env.BOOST_PASSWORD };
 export const hasBoost = !!(env.user && env.password);
-/** Mientras no diga "true", los lugares solo los ve el equipo. */
-export const placesOpen = process.env.BOOST_OPEN === "true";
+/** Son públicos. Con BOOST_OPEN en "false" en Vercel, solo los ve el equipo. */
+export const placesOpen = process.env.BOOST_OPEN !== "false";
 
-/** Lugares libres por hora de inicio en el estudio: { "2026-12-24T10:30": 1 } */
+/** Lugares libres por hora de inicio en el estudio: { "2026-12-24T10:30": 1 }. Si quedan más de FEW no se dice cuántos. */
 export type Places = Record<string, number>;
 const MINUTE = 60_000;
 
@@ -71,7 +73,7 @@ async function read(): Promise<Places> {
   for (const slot of list as Slot[]) {
     const key = slotKey(slot);
     const free = slot.available_spaces;
-    if (key && typeof free === "number" && Number.isFinite(free)) places[key] = Math.max(0, Math.floor(free));
+    if (key && typeof free === "number" && Number.isFinite(free)) places[key] = Math.min(FEW + 1, Math.max(0, Math.floor(free)));
   }
   if (list.length && !Object.keys(places).length) throw new Error("Boost cambió la forma de su horario");
   return places;
