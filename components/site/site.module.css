@@ -167,6 +167,21 @@
 .place { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 32px clamp(32px, 5vw, 88px); padding: 0 var(--side) var(--gap); }
 .place address, .place p { max-width: 22ch; margin-bottom: 24px; font-size: 24px; font-style: normal; font-weight: 500; line-height: 1.35; }
 
+.account { display: flex; max-width: 620px; min-height: 70svh; flex-direction: column; align-items: flex-start; justify-content: center; gap: 18px; margin: 0 auto; padding: 72px 24px; }
+.account h1 { font-size: clamp(38px, 6vw, 68px); }
+.account > p { font-size: 19px; color: #d0d0d4; }
+.account form { display: grid; width: 100%; gap: 16px; }
+.account label { display: grid; gap: 8px; font-weight: 500; }
+.account input { min-height: 58px; border: 1px solid #5a5a60; border-radius: 16px; padding: 0 18px; background: var(--card); font-size: 19px; }
+.account .green, .account .light { width: 100%; }
+.account button:disabled { opacity: 0.55; }
+.account .alert { color: #ff8a80; }
+.account .test { border-radius: 12px; padding: 10px 16px; background: #ffd54f; font-size: 16px; font-weight: 500; color: #000; }
+.amount strong { font-size: 54px; font-weight: 600; letter-spacing: -0.03em; color: #fff; }
+.plain { min-height: 44px; text-decoration: underline; text-underline-offset: 4px; }
+.help { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px; padding: 48px var(--side); border-top: 1px solid var(--line); font-size: 24px; font-weight: 500; }
+.help a { font-size: 17px; }
+
 /* Mientras no hay foto: el logo sobre gris oscuro */
 .blank { position: absolute; inset: 0; background: linear-gradient(rgb(22 22 24 / 0.93), rgb(22 22 24 / 0.93)), url("/caamp-logo-large.png") center / min(46%, 260px) no-repeat #161618; }
 

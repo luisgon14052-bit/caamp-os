@@ -7,17 +7,6 @@ import { supabase } from "@/lib/supabase";
 export const FOCUS = ["Upper body", "Lower body", "Core", "Full body", "Barre"] as const;
 export type Focus = (typeof FOCUS)[number];
 
-export type Video = {
-  id: string;
-  title: string;
-  coach: string;
-  focus: Focus;
-  minutes: number;
-  gear: string;
-  /** CAAMP 21, el programa de tres semanas */
-  program: boolean;
-  url: string;
-};
 export type SiteEvent = { id: string; name: string; when: string; place: string; price: string; note: string };
 export type Photo = { url: string; y: number };
 export type Slot = "estudio" | "linea" | "proformance" | "metodo" | "Upper body" | "Lower body" | "Core" | "Full body" | "Barre";
@@ -26,7 +15,6 @@ export type SitePlan = { name: string; detail: string; price: string; kind: "pac
 export type Block = { id: BlockId; on: boolean };
 export type SiteContent = {
   photos: Partial<Record<Slot, Photo>>;
-  videos: Video[];
   events: SiteEvent[];
   whatsapp: string;
   /** Usuario, sin arroba */
@@ -75,7 +63,6 @@ export const START: SiteContent = {
   whatsapp: "6741094518",
   instagram: "caampst",
   address: "Ignacio Alatorre 201, Col. Pitic, Hermosillo, Sonora",
-  videos: [],
   texts: TEXTS,
   pillars: ["Funcional", "Weightlifting", "Bodybuilding", "Secuencias dinámicas"],
   faq: [
@@ -117,9 +104,9 @@ export async function loadPublicSite(): Promise<SiteContent> {
 
 function clean(saved: Partial<SiteContent>): SiteContent {
   const content = { ...START, ...saved, texts: { ...TEXTS, ...saved.texts }, whatsapp: saved.whatsapp || START.whatsapp };
-  // No se muestran las clases viejas sin video ni las fotos de la página anterior en Wix: salen coaches que ya no están.
+  // No se muestran las fotos de la página anterior en Wix: salen coaches que ya no están.
   const photos = Object.fromEntries(Object.entries(content.photos).filter(([, photo]) => !photo.url.includes("wixstatic.com")));
-  return { ...content, photos, videos: content.videos.filter((video) => video.url) };
+  return { ...content, photos };
 }
 
 /** La página de administrar le manda sus cambios a la vista previa con este mensaje. */
@@ -144,32 +131,6 @@ export async function uploadPhoto(file: File) {
   const { error } = await bucket().upload(path, photo, { contentType: "image/jpeg", cacheControl: "31536000" });
   if (error) throw error;
   return bucket().getPublicUrl(path).data.publicUrl;
-}
-
-export type Source = { kind: "frame" | "file"; src: string; cover?: string };
-/** Acepta links de YouTube y Vimeo como se copian del navegador, o un archivo .mp4. */
-export function sourceOf(link: string): Source | null {
-  let url: URL;
-  try {
-    url = new URL(link.trim());
-  } catch {
-    return null;
-  }
-  if (url.protocol !== "https:") return null;
-  const host = url.hostname.replace(/^(www|m)\./, "");
-  const parts = url.pathname.split("/").filter(Boolean);
-  if (host === "youtu.be" || host === "youtube.com") {
-    const id = host === "youtu.be" ? parts[0] : url.searchParams.get("v") ?? (["shorts", "live", "embed"].includes(parts[0]) ? parts[1] : "");
-    if (!id || !/^[\w-]{11}$/.test(id)) return null;
-    return { kind: "frame", src: `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1`, cover: `https://i.ytimg.com/vi/${id}/hqdefault.jpg` };
-  }
-  if (host === "vimeo.com" || host === "player.vimeo.com") {
-    const at = parts.findIndex((part) => /^\d+$/.test(part));
-    if (at < 0) return null;
-    const hash = url.searchParams.get("h") ?? parts[at + 1];
-    return { kind: "frame", src: `https://player.vimeo.com/video/${parts[at]}?autoplay=1${hash ? `&h=${encodeURIComponent(hash)}` : ""}` };
-  }
-  return /\.(mp4|webm)$/i.test(url.pathname) ? { kind: "file", src: url.href } : null;
 }
 
 export const whatsappUrl = (phone: string, text: string) => {

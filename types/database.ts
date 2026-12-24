@@ -134,6 +134,110 @@ export type Database = {
         }
         Relationships: []
       }
+      online_classes: {
+        Row: {
+          id: string
+          video_id: string
+          title: string
+          coach: string
+          focus: string
+          minutes: number
+          gear: string
+          cover: string | null
+          published: boolean
+          position: number
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          video_id: string
+          title: string
+          coach?: string
+          focus?: string
+          minutes?: number
+          gear?: string
+          cover?: string | null
+          published?: boolean
+          position?: number
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          video_id?: string
+          title?: string
+          coach?: string
+          focus?: string
+          minutes?: number
+          gear?: string
+          cover?: string | null
+          published?: boolean
+          position?: number
+          created_at?: string
+        }
+        Relationships: []
+      }
+      online_members: {
+        Row: {
+          user_id: string
+          email: string
+          stripe_customer: string | null
+          live: boolean
+          created_at: string
+        }
+        Insert: {
+          user_id: string
+          email: string
+          stripe_customer?: string | null
+          live?: boolean
+          created_at?: string
+        }
+        Update: {
+          user_id?: string
+          email?: string
+          stripe_customer?: string | null
+          live?: boolean
+          created_at?: string
+        }
+        Relationships: []
+      }
+      online_subscriptions: {
+        Row: {
+          id: string
+          user_id: string
+          status: string
+          period_end: string | null
+          ends_on_period: boolean
+          live: boolean
+          updated_at: string
+        }
+        Insert: {
+          id: string
+          user_id: string
+          status: string
+          period_end?: string | null
+          ends_on_period?: boolean
+          live?: boolean
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          status?: string
+          period_end?: string | null
+          ends_on_period?: boolean
+          live?: boolean
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "online_subscriptions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "online_members"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       schedule_items: {
         Row: {
           capacity: number | null

@@ -6,7 +6,6 @@ import { ArrowRight, Plus } from "lucide-react";
 import type { BlockId, Slot, Texts } from "@/lib/site";
 import { NextClass } from "./next-class";
 import { SitePhoto, useSite } from "./site-shell";
-import { VideoCard } from "./video-card";
 import s from "./site.module.css";
 
 const DOORS: { slot: Slot; href: string; name: string; line: keyof Texts }[] = [
@@ -35,7 +34,6 @@ export function Home() {
           <h2>{texts.bandTitle}</h2>
           <Link href="/en-linea" className={s.light}>Conocer más</Link>
         </div>
-        {content.videos.length ? <div className={s.rail}>{content.videos.slice(0, 6).map((video) => <VideoCard key={video.id} video={video} />)}</div> : null}
       </section>
     ),
     pro: (

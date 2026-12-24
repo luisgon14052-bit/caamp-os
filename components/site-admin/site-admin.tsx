@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowDown, ArrowUp, ExternalLink, ImagePlus, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
+import { OnlineAdmin } from "@/components/site-admin/online-admin";
 import { Field, PageTitle, inputClass, primaryClass, secondaryClass } from "@/components/ui/modal";
 import { cn } from "@/lib/utils";
 import {
@@ -350,9 +351,7 @@ function OnlineTab(props: TabProps) {
         <Text {...props} name="onlineTitle" label="Título" />
         <Text {...props} name="onlineText" label="Texto" long />
       </Section>
-      <Section title="Clases">
-        <p className="text-zinc-300">Aquí vas a subir las clases nuevas cuando estén listos los cobros. Si se subieran antes, cualquiera las vería gratis.</p>
-      </Section>
+      <OnlineAdmin />
     </>
   );
 }
