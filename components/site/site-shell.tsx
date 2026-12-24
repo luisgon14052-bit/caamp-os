@@ -7,7 +7,8 @@ import { Camera, MoveVertical } from "lucide-react";
 import { toast } from "sonner";
 
 import { loadDemo, type DemoDay } from "@/lib/booking-demo";
-import { INSTAGRAM, PHOTOS, RESERVE_URL, loadSite, updateSite, uploadPhoto, type SiteContent, type Slot } from "@/lib/site";
+import { supabase } from "@/lib/supabase";
+import { INSTAGRAM, PHOTOS, RESERVE_URL, loadPublicSite, updateSite, uploadPhoto, type SiteContent, type Slot } from "@/lib/site";
 import s from "./site.module.css";
 
 type Site = {
@@ -20,9 +21,9 @@ const SiteContext = createContext<Site | null>(null);
 export const useSite = () => useContext(SiteContext)!;
 
 const LINKS = [
-  { href: "/web/estudio", label: "Estudio" },
-  { href: "/web/en-linea", label: "En línea" },
-  { href: "/web/proformance", label: "PROFORMANCE" },
+  { href: "/estudio", label: "Estudio" },
+  { href: "/en-linea", label: "En línea" },
+  { href: "/proformance", label: "PROFORMANCE" },
 ];
 
 export function SiteShell({ children }: { children: React.ReactNode }) {
@@ -31,13 +32,18 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
   const [days, setDays] = useState<DemoDay[]>([]);
   const [failed, setFailed] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [staff, setStaff] = useState(false);
 
   useEffect(() => {
-    loadSite().then(setContent, (error) => {
+    loadPublicSite().then(setContent, (error) => {
       console.error(error);
       setFailed(true);
     });
     loadDemo().then((demo) => setDays(demo.days), console.error);
+    // Los permisos reales están en Supabase; esto solo decide si se enseñan los botones.
+    supabase.auth.getSession().then(async ({ data }) => {
+      if (data.session) setStaff((await supabase.rpc("is_staff")).data === true);
+    }, console.error);
   }, []);
 
   const save = useCallback<Site["save"]>(async (change, message) => {
@@ -64,12 +70,12 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
   return (
     <SiteContext.Provider value={{ content, days, editing, save }}>
       <div className={s.site}>
-        <div className={s.preview}>
-          <span>Vista previa, solo la ve tu equipo</span>
+        {staff ? <div className={s.preview}>
+          <span>Esta barra solo la ve tu equipo</span>
           <button type="button" aria-pressed={editing} onClick={() => setEditing(!editing)}>
             {editing ? "Terminar" : "Editar sitio"}
           </button>
-        </div>
+        </div> : null}
         <header className={s.header}>
           <Link href="/web" aria-label="CAAMP, inicio" className={s.logo} />
           <nav aria-label="Principal" className={s.nav}>{nav}</nav>
@@ -80,9 +86,9 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
           <p className={s.sign}>Train. Evolve. Belong.</p>
           <div>
             <a href={INSTAGRAM} target="_blank" rel="noreferrer">Instagram</a>
-            <Link href="/web/estudio">Horario y planes</Link>
-            <Link href="/web/en-linea">Clases en línea</Link>
-            <Link href="/web/proformance">PROFORMANCE</Link>
+            <Link href="/estudio">Horario y planes</Link>
+            <Link href="/en-linea">Clases en línea</Link>
+            <Link href="/proformance">PROFORMANCE</Link>
           </div>
           <small>CAAMP Studio, Hermosillo, Sonora</small>
         </footer>

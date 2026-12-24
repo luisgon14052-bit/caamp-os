@@ -62,7 +62,20 @@ export async function loadSite(): Promise<SiteContent> {
   if (!files.some((file) => file.name === FILE)) return START;
   const { data, error: failed } = await bucket().download(`${FOLDER}/${FILE}`, {}, { cache: "no-store" });
   if (failed) throw failed;
-  const content = { ...START, ...(JSON.parse(await data.text()) as Partial<SiteContent>) };
+  return clean(JSON.parse(await data.text()) as Partial<SiteContent>);
+}
+
+/** Lo que ven los visitantes: lee el archivo por su dirección pública, sin permisos especiales. */
+export async function loadPublicSite(): Promise<SiteContent> {
+  const response = await fetch(`${bucket().getPublicUrl(`${FOLDER}/${FILE}`).data.publicUrl}?t=${Date.now()}`, { cache: "no-store" });
+  // Si todavía no se ha guardado nada, Supabase contesta 400 o 404.
+  if (response.status === 400 || response.status === 404) return START;
+  if (!response.ok) throw new Error(`content.json: ${response.status}`);
+  return clean((await response.json()) as Partial<SiteContent>);
+}
+
+function clean(saved: Partial<SiteContent>): SiteContent {
+  const content = { ...START, ...saved };
   // Las clases viejas quedaron guardadas sin video. No se muestran.
   return { ...content, videos: content.videos.filter((video) => video.url) };
 }

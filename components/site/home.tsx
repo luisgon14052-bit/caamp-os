@@ -11,9 +11,9 @@ import { VideoCard } from "./video-card";
 import s from "./site.module.css";
 
 const DOORS: { slot: Slot; href: string; name: string; line: string }[] = [
-  { slot: "estudio", href: "/web/estudio", name: "Estudio", line: "Entrena con nosotros en Hermosillo" },
-  { slot: "linea", href: "/web/en-linea", name: "En línea", line: "Clases completas, donde estés" },
-  { slot: "proformance", href: "/web/proformance", name: "PROFORMANCE", line: "Nuestra certificación" },
+  { slot: "estudio", href: "/estudio", name: "Estudio", line: "Entrena con nosotros en Hermosillo" },
+  { slot: "linea", href: "/en-linea", name: "En línea", line: "Clases completas, donde estés" },
+  { slot: "proformance", href: "/proformance", name: "PROFORMANCE", line: "Nuestra certificación" },
 ];
 
 export const PILLARS = ["Funcional", "Weightlifting", "Bodybuilding", "Secuencias dinámicas"];
@@ -27,6 +27,7 @@ const QUESTIONS = [
 
 export function Home() {
   const { content, days } = useSite();
+  const lineOf = (door: (typeof DOORS)[number]) => (door.slot === "linea" && !content.videos.length ? "Muy pronto, clases nuevas" : door.line);
   return (
     <>
       <section className={s.doors} aria-label="Qué hay en CAAMP">
@@ -36,7 +37,7 @@ export function Home() {
               <SitePhoto slot={door.slot} />
               <span className={s.doorText}>
                 <strong>{door.name}</strong>
-                <span>{door.line}</span>
+                <span>{lineOf(door)}</span>
               </span>
               <ArrowRight className={s.doorGo} size={28} aria-hidden="true" />
             </Link>
@@ -57,7 +58,7 @@ export function Home() {
       <section className={s.band}>
         <div className={s.bandTop}>
           <h2>{content.videos.length ? "Tu clase, a la hora que puedas." : "Muy pronto, clases nuevas en línea."}</h2>
-          <Link href="/web/en-linea" className={s.light}>{content.videos.length ? "Ver todas las clases" : "Conocer más"}</Link>
+          <Link href="/en-linea" className={s.light}>{content.videos.length ? "Ver todas las clases" : "Conocer más"}</Link>
         </div>
         {content.videos.length ? (
           <>
@@ -75,7 +76,7 @@ export function Home() {
         <div className={s.splitText}>
           <h2>PROFORMANCE</h2>
           <p>La certificación de CAAMP. Aprende la metodología Evolve con el equipo que la da todos los días.</p>
-          <Link href="/web/proformance" className={s.green}>Conocer la certificación</Link>
+          <Link href="/proformance" className={s.green}>Conocer la certificación</Link>
         </div>
       </section>
 
