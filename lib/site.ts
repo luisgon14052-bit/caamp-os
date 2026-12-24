@@ -30,20 +30,6 @@ export const BOOST_ANDROID = "https://play.google.com/store/apps/details?id=com.
 export const INSTAGRAM = "https://www.instagram.com/caamp.mx";
 export const ONLINE_PRICE = 399;
 
-const wix = (id: string) => `https://static.wixstatic.com/media/${id}/v1/fit/w_1800,h_1800,q_85/caamp.jpg`;
-/** Las fotos de la página actual. Se usan mientras no se cambien desde el sitio. */
-export const PHOTOS: Record<Slot, Photo> = {
-  estudio: { url: wix("88bcac_e488caa60202448380189ce419b23301f000.jpg"), y: 50 },
-  linea: { url: wix("88bcac_8ccfe11674d1445ba33ca4da83597316~mv2.jpg"), y: 12 },
-  proformance: { url: wix("88bcac_959535bd0ff647958e03913ec7e9b111~mv2.jpg"), y: 45 },
-  metodo: { url: wix("88bcac_91b908d1aa7d444e9d3087ebab03b404~mv2.jpg"), y: 40 },
-  "Upper body": { url: wix("88bcac_8ccfe11674d1445ba33ca4da83597316~mv2.jpg"), y: 12 },
-  "Lower body": { url: wix("88bcac_91b908d1aa7d444e9d3087ebab03b404~mv2.jpg"), y: 45 },
-  Core: { url: wix("88bcac_16385977cb214341b160a8f18bef5413~mv2.jpg"), y: 50 },
-  "Full body": { url: wix("88bcac_84bac712c6c449b6832d37dca498db96~mv2.jpg"), y: 65 },
-  Barre: { url: wix("88bcac_c4586f8fb8264bca8bad0cf7dcf29eb2~mv2.jpg"), y: 30 },
-};
-
 /** Las clases viejas de Wix no se pasan: la sección arranca vacía hasta que se suban las nuevas. */
 export const START: SiteContent = {
   photos: {},
@@ -76,8 +62,9 @@ export async function loadPublicSite(): Promise<SiteContent> {
 
 function clean(saved: Partial<SiteContent>): SiteContent {
   const content = { ...START, ...saved };
-  // Las clases viejas quedaron guardadas sin video. No se muestran.
-  return { ...content, videos: content.videos.filter((video) => video.url) };
+  // No se muestran las clases viejas sin video ni las fotos de la página anterior en Wix: salen coaches que ya no están.
+  const photos = Object.fromEntries(Object.entries(content.photos).filter(([, photo]) => !photo.url.includes("wixstatic.com")));
+  return { ...content, photos, videos: content.videos.filter((video) => video.url) };
 }
 
 /** Parte de lo último guardado, para no borrar lo que otra persona acaba de cambiar. */

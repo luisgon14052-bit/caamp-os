@@ -8,7 +8,7 @@ import { toast } from "sonner";
 
 import { loadDemo, type DemoDay } from "@/lib/booking-demo";
 import { supabase } from "@/lib/supabase";
-import { INSTAGRAM, PHOTOS, RESERVE_URL, loadPublicSite, updateSite, uploadPhoto, type SiteContent, type Slot } from "@/lib/site";
+import { INSTAGRAM, RESERVE_URL, loadPublicSite, updateSite, uploadPhoto, type SiteContent, type Slot } from "@/lib/site";
 import s from "./site.module.css";
 
 type Site = {
@@ -101,7 +101,8 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
 /** Foto que se cambia tocándola cuando la edición está prendida. */
 export function SitePhoto({ slot, alt = "", className }: { slot: Slot; alt?: string; className?: string }) {
   const { content } = useSite();
-  const photo = content.photos[slot] ?? PHOTOS[slot];
+  const photo = content.photos[slot];
+  if (!photo) return <span className={s.blank} aria-hidden="true" />;
   // eslint-disable-next-line @next/next/no-img-element
   return <img src={photo.url} alt={alt} className={className} style={{ objectPosition: `50% ${photo.y}%` }} />;
 }
@@ -111,7 +112,7 @@ export function PhotoTools({ slot, name }: { slot: Slot; name: string }) {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   if (!editing) return null;
-  const photo = content.photos[slot] ?? PHOTOS[slot];
+  const photo = content.photos[slot];
 
   async function change(file: File | undefined) {
     if (!file) return;
@@ -133,7 +134,7 @@ export function PhotoTools({ slot, name }: { slot: Slot; name: string }) {
         <Camera size={18} />
         {busy ? "Subiendo..." : "Cambiar foto"}
       </button>
-      <button
+      {photo ? <button
         type="button"
         disabled={busy}
         aria-label={`Mover encuadre de ${name}`}
@@ -141,7 +142,7 @@ export function PhotoTools({ slot, name }: { slot: Slot; name: string }) {
         onClick={() => save((old) => ({ ...old, photos: { ...old.photos, [slot]: { url: photo.url, y: photo.y >= 90 ? 0 : Math.min(100, photo.y + 20) } } }), "Encuadre movido")}
       >
         <MoveVertical size={18} />
-      </button>
+      </button> : null}
     </div>
   );
 }

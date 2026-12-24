@@ -165,6 +165,9 @@
 .tools { position: absolute; z-index: 3; top: 16px; left: 16px; display: flex; gap: 8px; }
 .tools button { display: flex; min-width: 46px; min-height: 46px; align-items: center; justify-content: center; gap: 8px; border-radius: 23px; padding: 0 16px; background: #fff; font-size: 15px; font-weight: 600; color: #000; box-shadow: 0 2px 14px rgb(0 0 0 / 0.35); }
 
+/* Mientras no hay foto: el logo sobre gris oscuro */
+.blank { position: absolute; inset: 0; background: linear-gradient(rgb(22 22 24 / 0.93), rgb(22 22 24 / 0.93)), url("/caamp-logo-large.png") center / min(46%, 260px) no-repeat #161618; }
+
 /* Piezas que se muestran dentro de Wix */
 .embed { min-height: 0; }
 .embed .next { height: 100vh; min-height: 0; }
