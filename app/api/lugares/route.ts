@@ -18,6 +18,7 @@ export async function GET(request: Request) {
     note = error instanceof Error ? error.message : "Boost no contestó.";
   }
   return Response.json(team ? { places, note, open: placesOpen } : { places }, {
-    headers: { "cache-control": team ? "private, no-store" : "public, max-age=0, s-maxage=55" },
+    // La TV de recepción vive en otra dirección y también los lee. Son los mismos datos que ve cualquiera.
+    headers: team ? { "cache-control": "private, no-store" } : { "cache-control": "public, max-age=0, s-maxage=55", "access-control-allow-origin": "*" },
   });
 }
