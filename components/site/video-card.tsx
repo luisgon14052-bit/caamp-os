@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Pencil, Play, X } from "lucide-react";
+import { Play, X } from "lucide-react";
 
 import { sourceOf, type Video } from "@/lib/site";
-import { SitePhoto, useSite } from "./site-shell";
+import { SitePhoto } from "./site-shell";
 import s from "./site.module.css";
 
 export function VideoCover({ video }: { video: Video }) {
@@ -13,8 +13,7 @@ export function VideoCover({ video }: { video: Video }) {
   return cover ? <img src={cover} alt="" /> : <SitePhoto slot={video.focus} />;
 }
 
-export function VideoCard({ video, onEdit }: { video: Video; onEdit?: () => void }) {
-  const { editing } = useSite();
+export function VideoCard({ video }: { video: Video }) {
   const [open, setOpen] = useState(false);
   return (
     <article className={s.video}>
@@ -25,11 +24,8 @@ export function VideoCard({ video, onEdit }: { video: Video; onEdit?: () => void
           <b>{video.minutes} min</b>
         </span>
         <strong>{video.title}</strong>
-        <span className={s.soft}>{video.coach}{video.program ? ", CAAMP 21" : ""}</span>
+        <span className={s.soft}>{video.coach}</span>
       </button>
-      {editing && onEdit ? (
-        <button type="button" className={s.edit} onClick={onEdit} aria-label={`Editar ${video.title} de ${video.coach}`}><Pencil size={17} /> Editar</button>
-      ) : null}
       {open ? <Player video={video} onClose={() => setOpen(false)} /> : null}
     </article>
   );

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 
+import { START } from "@/lib/site";
 import { loadDemo, type DemoDay } from "@/lib/booking-demo";
 import { NextClass } from "./next-class";
 import { Timetable } from "./timetable";
@@ -20,7 +21,7 @@ export function Embed({ part }: { part: "next" | "week" }) {
 
   return (
     <main className={`${s.site} ${s.embed}`} style={part === "next" ? { minHeight: "100vh", background: "#00c853" } : undefined}>
-      {!days ? null : part === "next" ? <NextClass days={days} /> : <Timetable days={days} />}
+      {!days ? null : part === "next" ? <NextClass days={days} /> : <Timetable days={days} plans={START.plans} />}
     </main>
   );
 }

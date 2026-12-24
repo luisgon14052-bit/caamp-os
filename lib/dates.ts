@@ -41,3 +41,9 @@ export function formatTime(time: string) {
   const [h, m] = time.split(":").map(Number);
   return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "a.m." : "p.m."}`;
 }
+
+/** La hora del estudio. Hermosillo está siempre en UTC-7, así que da igual desde dónde se abra la página. */
+export function studioNow() {
+  const now = new Date();
+  return new Date(now.getTime() + (now.getTimezoneOffset() - 7 * 60) * 60000);
+}

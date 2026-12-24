@@ -1,5 +1,6 @@
 import imageCompression from "browser-image-compression";
 
+import { PLANS, duration, money, plural } from "@/lib/booking-plans";
 import { supabase } from "@/lib/supabase";
 
 /** Fotos, clases y fechas del sitio. Todo vive en un archivo del bucket "media" que solo el equipo puede cambiar. */
@@ -20,22 +21,76 @@ export type Video = {
 export type SiteEvent = { id: string; name: string; when: string; place: string; price: string; note: string };
 export type Photo = { url: string; y: number };
 export type Slot = "estudio" | "linea" | "proformance" | "metodo" | "Upper body" | "Lower body" | "Core" | "Full body" | "Barre";
-export type SiteContent = { photos: Partial<Record<Slot, Photo>>; videos: Video[]; events: SiteEvent[]; whatsapp: string };
+export type Question = { q: string; a: string };
+export type SitePlan = { name: string; detail: string; price: string; kind: "pack" | "membership" };
+export type Block = { id: BlockId; on: boolean };
+export type SiteContent = {
+  photos: Partial<Record<Slot, Photo>>;
+  videos: Video[];
+  events: SiteEvent[];
+  whatsapp: string;
+  /** Usuario, sin arroba */
+  instagram: string;
+  address: string;
+  texts: Texts;
+  pillars: string[];
+  faq: Question[];
+  plans: SitePlan[];
+  /** Orden de la portada, y qué partes se enseñan */
+  home: Block[];
+};
 
-export const BUY_URL = "https://www.caampstudio.mx/pricing-plans/list";
+export const BLOCKS = { method: "Metodología", online: "Clases en línea", pro: "PROFORMANCE", faq: "Preguntas" } as const;
+export type BlockId = keyof typeof BLOCKS;
+
+/** Textos del sitio como arrancan. Se cambian en CAAMP OS, en Sitio web. */
+export const TEXTS = {
+  doorStudio: "Entrena con nosotros en Hermosillo",
+  doorOnline: "Muy pronto, clases nuevas",
+  doorPro: "Nuestra certificación",
+  methodTitle: "Entrena fuerte, con método.",
+  methodText: "CAAMP es un estudio de entrenamiento funcional. Evolve, nuestra metodología, junta cuatro formas de entrenar en una sola clase.",
+  bandTitle: "Muy pronto, clases nuevas en línea.",
+  proTeaser: "La certificación de CAAMP. Aprende la metodología Evolve con el equipo que la da todos los días.",
+  faqTitle: "Antes de tu primera clase",
+  sign: "Train. Evolve. Belong.",
+  studioTitle: "Nos vemos adentro.",
+  studioText: "20 lugares por clase. Llega en los primeros 5 minutos, después cerramos la puerta.",
+  onlineTitle: "Entrena con CAAMP donde estés.",
+  onlineText: "Estamos preparando clases nuevas. Escríbenos y te avisamos cuando abran.",
+  proText: "La certificación de CAAMP. Aprende a dar clases con la metodología que usamos en el estudio.",
+  proEmpty: "La siguiente fecha se anuncia pronto. Pide información y te avisamos primero.",
+  proMethodTitle: "Lo que hay detrás de cada clase.",
+  proMethodText: "Evolve busca progreso constante, conexión con el cuerpo y un rendimiento que se pueda sostener. Se apoya en cuatro pilares.",
+};
+export type Texts = typeof TEXTS;
+
 /** Reservas mientras CAAMP siga en Cycling Boost. La página /boost manda a la tienda que toca. */
 export const RESERVE_URL = "/boost";
 export const BOOST_IOS = "https://apps.apple.com/mx/app/boost-bookings/id1582304603";
 export const BOOST_ANDROID = "https://play.google.com/store/apps/details?id=com.jmerasystems.studiosapp";
-export const INSTAGRAM = "https://www.instagram.com/caamp.mx";
-export const ONLINE_PRICE = 399;
-
-/** Las clases viejas de Wix no se pasan: la sección arranca vacía hasta que se suban las nuevas. */
 export const START: SiteContent = {
   photos: {},
   events: [],
-  whatsapp: "",
+  whatsapp: "6741094518",
+  instagram: "caampst",
+  address: "Ignacio Alatorre 201, Col. Pitic, Hermosillo, Sonora",
   videos: [],
+  texts: TEXTS,
+  pillars: ["Funcional", "Weightlifting", "Bodybuilding", "Secuencias dinámicas"],
+  faq: [
+    { q: "¿Necesito experiencia para tomar una clase?", a: "No. Todos los ejercicios tienen una versión más fácil y una más difícil, y tu coach te guía para encontrar la tuya." },
+    { q: "¿Qué diferencia hay entre upper, lower y full body?", a: "Upper body trabaja espalda, pecho, hombros y brazos. Lower body trabaja glúteos, cuádriceps e isquiotibiales. Full body trabaja todo en la misma clase." },
+    { q: "¿Hasta qué hora puedo llegar?", a: "Los primeros 5 minutos son de calentamiento. Después se cierra la puerta y ya no se puede entrar." },
+    { q: "¿Puedo cancelar mi lugar?", a: "Sí, hasta 3 horas antes de la clase. Así alguien más alcanza a tomarlo." },
+  ],
+  plans: PLANS.map((plan) => ({
+    name: plan.name,
+    detail: `${plan.classes ? `${plural(plan.classes)}, ` : ""}${duration(plan)}`,
+    price: money(plan.price),
+    kind: plan.kind,
+  })),
+  home: (Object.keys(BLOCKS) as BlockId[]).map((id) => ({ id, on: true })),
 };
 
 const FOLDER = "site";
@@ -61,11 +116,15 @@ export async function loadPublicSite(): Promise<SiteContent> {
 }
 
 function clean(saved: Partial<SiteContent>): SiteContent {
-  const content = { ...START, ...saved };
+  const content = { ...START, ...saved, texts: { ...TEXTS, ...saved.texts }, whatsapp: saved.whatsapp || START.whatsapp };
   // No se muestran las clases viejas sin video ni las fotos de la página anterior en Wix: salen coaches que ya no están.
   const photos = Object.fromEntries(Object.entries(content.photos).filter(([, photo]) => !photo.url.includes("wixstatic.com")));
   return { ...content, photos, videos: content.videos.filter((video) => video.url) };
 }
+
+/** La página de administrar le manda sus cambios a la vista previa con este mensaje. */
+export const DRAFT = "caamp-draft";
+export const READY = "caamp-ready";
 
 /** Parte de lo último guardado, para no borrar lo que otra persona acaba de cambiar. */
 export async function updateSite(change: (content: SiteContent) => SiteContent) {
@@ -113,10 +172,9 @@ export function sourceOf(link: string): Source | null {
   return /\.(mp4|webm)$/i.test(url.pathname) ? { kind: "file", src: url.href } : null;
 }
 
-/** WhatsApp del estudio si ya está puesto; si no, Instagram. */
-export const askUrl = (phone: string, name: string) => (phone ? whatsappUrl(phone, `Hola, quiero información de ${name}.`) : INSTAGRAM);
-
 export const whatsappUrl = (phone: string, text: string) => {
   const digits = phone.replace(/\D/g, "");
   return `https://wa.me/${digits.length === 10 ? `52${digits}` : digits}?text=${encodeURIComponent(text)}`;
 };
+export const instagramUrl = (user: string) => `https://www.instagram.com/${encodeURIComponent(user)}`;
+export const mapUrl = (address: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;

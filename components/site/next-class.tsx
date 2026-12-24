@@ -3,14 +3,15 @@
 import { useEffect, useState } from "react";
 
 import { clock, dayLabel, type DemoDay } from "@/lib/booking-demo";
+import { studioNow } from "@/lib/dates";
 import { RESERVE_URL } from "@/lib/site";
 import s from "./site.module.css";
 
 /** La misma cuenta regresiva de la TV de recepción, con el mismo horario. */
 export function NextClass({ days }: { days: DemoDay[] }) {
-  const [now, setNow] = useState(() => Date.now());
+  const [now, setNow] = useState(() => studioNow().getTime());
   useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 1000);
+    const timer = setInterval(() => setNow(studioNow().getTime()), 1000);
     return () => clearInterval(timer);
   }, []);
 

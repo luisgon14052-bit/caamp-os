@@ -1,4 +1,4 @@
-import { DAYS, addDays, getMonday, toISODate } from "@/lib/dates";
+import { DAYS, addDays, getMonday, studioNow, toISODate } from "@/lib/dates";
 import { getClasses } from "@/lib/services/classes";
 import { getAllCoaches, type Coach } from "@/lib/services/coaches";
 import { getScheduleItems } from "@/lib/services/schedule";
@@ -71,10 +71,10 @@ export const inFortnight = (item: DemoClass, period: Fortnight) => item.start >=
 
 /** Los próximos 7 días, y todo lo que hace falta para dos quincenas de historial. */
 export async function loadDemo(): Promise<{ days: DemoDay[]; all: DemoClass[] }> {
-  const now = new Date();
+  const now = studioNow();
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const from = fortnight(1).from;
-  const last = new Date(Math.max(fortnight().to.getTime(), addDays(today, 6).getTime()));
+  const from = fortnight(1, now).from;
+  const last = new Date(Math.max(fortnight(0, now).to.getTime(), addDays(today, 6).getTime()));
   const range = await loadDemoDays(from, Math.round((last.getTime() - from.getTime()) / 86400000) + 1);
   const start = range.findIndex((day) => toISODate(day.date) === toISODate(today));
   return { days: range.slice(start, start + 7), all: range.flatMap((day) => day.classes) };
@@ -124,7 +124,7 @@ export function clock(date: Date) {
 }
 
 export function dayLabel(date: Date) {
-  const now = new Date();
+  const now = studioNow();
   if (toISODate(date) === toISODate(now)) return "Hoy";
   if (toISODate(date) === toISODate(addDays(now, 1))) return "Mañana";
   const text = date.toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long" });

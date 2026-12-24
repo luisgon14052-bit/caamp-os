@@ -3,13 +3,14 @@
 import { useState } from "react";
 
 import { clock, dayLabel, type DemoDay } from "@/lib/booking-demo";
-import { PLANS, duration, money, plural } from "@/lib/booking-plans";
+import { studioNow } from "@/lib/dates";
+import type { SitePlan } from "@/lib/site";
 import s from "./site.module.css";
 
 /** Horario de la TV, coaches y planes. */
-export function Timetable({ days }: { days: DemoDay[] }) {
+export function Timetable({ days, plans }: { days: DemoDay[]; plans: SitePlan[] }) {
   const [picked, setPicked] = useState(0);
-  const [now] = useState(() => Date.now());
+  const [now] = useState(() => studioNow().getTime());
   const day = days[picked];
   const classes = day ? [...day.classes].sort((a, b) => a.start.getTime() - b.start.getTime()) : [];
   const team = [...new Map(days.flatMap((item) => item.classes.flatMap((c) => c.coaches)).map((coach) => [coach.id, coach])).values()].filter((coach) => coach.photo_url);
@@ -55,22 +56,22 @@ export function Timetable({ days }: { days: DemoDay[] }) {
         </section>
       ) : null}
 
-      <section className={s.plans}>
+      {plans.length ? <section className={s.plans}>
         <h2>Planes</h2>
-        {(["pack", "membership"] as const).map((kind) => (
+        {(["pack", "membership"] as const).filter((kind) => plans.some((plan) => plan.kind === kind)).map((kind) => (
           <div key={kind}>
             <h3>{kind === "pack" ? "Por clases" : "Sin límite"}</h3>
             <ul>
-              {PLANS.filter((plan) => plan.kind === kind).map((plan) => (
-                <li key={plan.id}>
-                  <span><strong>{plan.name}</strong><span>{plan.classes ? `${plural(plan.classes)}, ` : ""}{duration(plan)}</span></span>
-                  <b>{money(plan.price)}</b>
+              {plans.filter((plan) => plan.kind === kind).map((plan, index) => (
+                <li key={index}>
+                  <span><strong>{plan.name}</strong><span>{plan.detail}</span></span>
+                  <b>{plan.price}</b>
                 </li>
               ))}
             </ul>
           </div>
         ))}
-      </section>
+      </section> : null}
     </>
   );
 }
