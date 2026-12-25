@@ -148,8 +148,8 @@ q.font='900 100px H';const mt=q.measureText(t),tw=mt.width,th=mt.actualBoundingB
 const grid=s=>{const o=[];for(let b=s/2,r=0;b<h;b+=s*.87,r++)for(let a=(r%2?s:s/2);a<w;a+=s)if(on(a,b))o.push([a,b]);return o};
 let lo=.8,hi=40;for(let i=0;i<22;i++){const s=(lo+hi)/2;grid(s).length>=N?lo=s:hi=s}let pts=grid(lo);for(let i=pts.length-1;i>0;i--){const j=(Math.sin(i*99.7)*43758.5%1+1)%1*(i+1)|0;[pts[i],pts[j]]=[pts[j],pts[i]]}pts=pts.slice(0,N);
 const r=lo*.42,S=pts.map(([a,b],i)=>{const z=i*2.399,R=Math.max(W,V)*(.6+(i%97)/97*.7);return[a,b,w/2+Math.cos(z)*R,h/2+Math.sin(z)*R,(i%211)/211*.75,z]});
-const id=++swarm,t0=performance.now();x.fillStyle='#fff';
-const step=n=>{if(id!==swarm||!c.isConnected)return;const e=still?9:(n-t0)/1000;x.setTransform(k,0,0,k,ox*k,oy*k);x.clearRect(-ox,-oy,W,V);x.beginPath();for(const[a,b,A,B,d,z]of S){let u=Math.min(1,Math.max(0,(e-d)/1.5));u=1-Math.pow(1-u,4);const tw=(1-u)*2.2,dx=A-w/2,dy=B-h/2,cx=w/2+dx*Math.cos(tw)-dy*Math.sin(tw),cy=h/2+dx*Math.sin(tw)+dy*Math.cos(tw),wb=still?0:Math.sin(e*2+z)*.35*u;const X=cx+(a-cx)*u+wb,Y=cy+(b-cy)*u+wb;x.moveTo(X+r,Y);x.arc(X,Y,r,0,6.3)}x.fill();if(!still)requestAnimationFrame(step)};step(t0)};
+const id=++swarm,t0=performance.now(),dot=document.createElement('canvas'),z2=Math.ceil(r*2*k)+2;dot.width=dot.height=z2;const dx2=dot.getContext('2d');dx2.fillStyle='#fff';dx2.arc(z2/2,z2/2,r*k,0,7);dx2.fill();
+const step=n=>{if(id!==swarm||!c.isConnected)return;const e=still?9:(n-t0)/1000;x.clearRect(0,0,c.width,c.height);for(const[a,b,A,B,d,z]of S){let u=Math.min(1,Math.max(0,(e-d)/1.5));u=1-Math.pow(1-u,4);const tw=(1-u)*2.2,dx=A-w/2,dy=B-h/2,cx=w/2+dx*Math.cos(tw)-dy*Math.sin(tw),cy=h/2+dx*Math.sin(tw)+dy*Math.cos(tw),wb=still?0:Math.sin(e*2+z)*.35*u;const X=cx+(a-cx)*u+wb,Y=cy+(b-cy)*u+wb;x.drawImage(dot,(X+ox)*k-z2/2,(Y+oy)*k-z2/2)}if(!still)requestAnimationFrame(step)};step(t0)};
 
 /* ---------- Pantallas ---------- */
 const photos={},src=(n,w)=>photos[plain(n)]&&`/_next/image?url=${encodeURIComponent(photos[plain(n)])}&w=${w}&q=75`;
