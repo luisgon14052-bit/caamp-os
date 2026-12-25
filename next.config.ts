@@ -3,9 +3,17 @@ import type { NextConfig } from "next";
 /** El dominio público. En él, la portada es el sitio y no el panel de CAAMP OS. */
 const site = [{ type: "host" as const, value: "(?:www\\.)?caampstudio\\.mx" }];
 
+/** El resumen del año de los coaches: 2026.caampstudio.mx */
+const recap = [{ type: "host" as const, value: "2026\\.caampstudio\\.mx" }];
+
 const nextConfig: NextConfig = {
+  images: { remotePatterns: [new URL("https://pfdzieimosggmzmwikpj.supabase.co/storage/v1/object/public/**")] },
   async rewrites() {
-    return { beforeFiles: [{ source: "/", has: site, destination: "/web" }], afterFiles: [], fallback: [] };
+    return { beforeFiles: [
+        { source: "/", has: site, destination: "/web" },
+        { source: "/", has: recap, destination: "/2026/index.html" },
+        { source: "/2026", destination: "/2026/index.html" },
+      ], afterFiles: [], fallback: [] };
   },
   async redirects() {
     return [
