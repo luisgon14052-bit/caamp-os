@@ -197,7 +197,7 @@ if(navigator.canShare?.({files:[F]})&&matchMedia('(pointer:coarse)').matches){tr
 const a=document.createElement('a');a.href=URL.createObjectURL(F);a.download=F.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);say('Se descargó la imagen. Súbela a tu historia.')}finally{held=false}};
 
 const faces=()=>document.querySelectorAll('[data-who]').forEach(e=>{const u=src(e.dataset.who,e.closest('#who')?384:640);if(u)e.style.backgroundImage=`url("${u}")`});
-const ready=shot?Promise.resolve():fetch(SUPA+'/rest/v1/coaches?select=name,photo_url',{headers:{apikey:KEY}}).then(r=>r.ok?r.json():[]).then(l=>{for(const c of l)if(c.photo_url)photos[plain(c.name)]=c.photo_url;faces();if(D){const i=at;S=slides(D);const p=$('.photo');if(p&&!p.firstChild&&src(D.name,828))p.innerHTML=`<img src="${src(D.name,828)}" alt="${D.name}">`}}).catch(()=>{});
+const ready=shot?Promise.resolve():fetch(SUPA+'/rest/v1/coaches?select=name,photo_url',{headers:{apikey:KEY}}).then(r=>r.ok?r.json():[]).then(l=>{for(const c of l)if(c.photo_url)photos[plain(c.name)]=c.photo_url;faces();setTimeout(()=>TEAM.forEach(d=>{const u=src(d.name,828);if(u)new Image().src=u}),D?2500:300);if(D){S=slides(D);const p=$('.photo');if(p&&!p.firstChild&&src(D.name,828))p.innerHTML=`<img src="${src(D.name,828)}" alt="${D.name}">`}}).catch(()=>{});
 addEventListener('hashchange',route);
 addEventListener('resize',()=>{paintBg();const c=$('#c');if(c&&D)people(c,D.people)});
 document.fonts.load('900 40px H').finally(()=>{route();paintBg();if(!still)requestAnimationFrame(frame);document.body.dataset.ok=1});
