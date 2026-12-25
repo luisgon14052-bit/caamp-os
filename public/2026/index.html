@@ -28,7 +28,7 @@ button{min-width:72px;min-height:48px;border:0;background:none;color:#fff;font:6
 #next{text-align:right}button[disabled]{visibility:hidden}button:focus-visible{outline:2px solid #fff;outline-offset:4px}
 #p{position:fixed;z-index:2;top:22px;left:max(24px,calc(50vw - 260px));right:max(24px,calc(50vw - 260px));display:flex;gap:5px}
 #p i{flex:1;height:4px;border-radius:2px;background:#fff;opacity:.3}#p i.on{opacity:1}
-.cover h1{font-size:clamp(44px,var(--name),150px)}
+.cover h1{font-size:calc(min(100vw,568px)*var(--name))}
 .top{display:flex;justify-content:space-between;align-items:flex-start}.top img{width:92px;height:auto}
 .face{border-radius:50%;background:#222 50% 12%/190% no-repeat;flex:none}
 .cover .face{width:112px;height:112px}
@@ -106,7 +106,7 @@ s.addEventListener('scroll',mark);$('#next').onclick=()=>go(1);$('#prev').onclic
 addEventListener('keydown',e=>{if(!D)return;if(e.key==='ArrowRight'){e.preventDefault();go(1)}if(e.key==='ArrowLeft'){e.preventDefault();go(-1)}});
 const draw=()=>{const c=$('#c');if(!c)return;const w=c.clientWidth,h=c.clientHeight,k=devicePixelRatio||1;if(!w||!h)return;c.width=w*k;c.height=h*k;const x=c.getContext('2d');x.scale(k,k);let cols=1;while(Math.ceil(D.people/cols)*w/cols>h)cols++;const g=w/cols;x.fillStyle='#00c853';for(let i=0;i<D.people;i++){x.beginPath();x.arc((i%cols+.5)*g,(Math.floor(i/cols)+.5)*g,g*.33,0,7);x.fill()}};
 const route=()=>{const d=TEAM.find(d=>slug(d.name)===location.hash.slice(1));D=d;say('');$('#who').hidden=!!d;$('#story').hidden=!d;if(!d){document.body.classList.remove('k');return}
-S=slides();s.innerHTML=S.map(([c,h])=>`<section class="${c}">${h}</section>`).join('');s.style.setProperty('--name',Math.min(30,112/D.name.length)+'vw');$('#p').innerHTML=S.map(()=>'<i></i>').join('');at=0;s.scrollLeft=0;draw();paint();mark();if(!shot)photosReady.then(()=>{if(D===d)file(0).catch(()=>{})})};
+S=slides();s.innerHTML=S.map(([c,h])=>`<section class="${c}">${h}</section>`).join('');s.style.setProperty('--name',Math.min(.3,1.12/D.name.length));$('#p').innerHTML=S.map(()=>'<i></i>').join('');at=0;s.scrollLeft=0;draw();paint();mark();if(!shot)photosReady.then(()=>{if(D===d)file(0).catch(()=>{})})};
 if(shot)document.body.classList.add('shot');
 const photosReady=shot?Promise.resolve():fetch(SUPA+'/rest/v1/coaches?select=name,photo_url',{headers:{apikey:KEY}}).then(r=>r.ok?r.json():[]).then(l=>{for(const c of l)if(c.photo_url)photos[plain(c.name)]=c.photo_url;paint()}).catch(()=>{});
 addEventListener('hashchange',route);
