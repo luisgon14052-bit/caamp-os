@@ -317,6 +317,54 @@ export type Database = {
         }
         Relationships: []
       }
+      thanks_messages: {
+        Row: {
+          id: string
+          name: string
+          message: string
+          status: "pending" | "approved" | "hidden"
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          name: string
+          message: string
+          status?: "pending" | "approved" | "hidden"
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          name?: string
+          message?: string
+          status?: "pending" | "approved" | "hidden"
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      thanks_settings: {
+        Row: {
+          id: number
+          is_open: boolean
+          on_tv: boolean
+          video_url: string | null
+        }
+        Insert: {
+          id?: number
+          is_open?: boolean
+          on_tv?: boolean
+          video_url?: string | null
+        }
+        Update: {
+          id?: number
+          is_open?: boolean
+          on_tv?: boolean
+          video_url?: string | null
+        }
+        Relationships: []
+      }
       tv_control: {
         Row: {
           hold: boolean

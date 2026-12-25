@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CalendarClock, ExternalLink, Hourglass, ImageIcon, ListOrdered, Pin, SkipForward, Sparkles } from "lucide-react";
+import { CalendarClock, ExternalLink, Hourglass, ImageIcon, ListOrdered, MessageCircle, Pin, SkipForward, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 
 import { PageTitle, primaryClass, secondaryClass } from "@/components/ui/modal";
@@ -14,6 +14,7 @@ const VIEWS = [
   { view: "class", label: "Próxima clase", icon: CalendarClock },
   { view: "list", label: "Clases de hoy", icon: ListOrdered },
   { view: "progress", label: "Avance de la clase", icon: Hourglass },
+  { view: "thanks", label: "Mensajes de clientes", icon: MessageCircle },
   { view: "rain", label: "Lluvia de logos", icon: Sparkles },
 ] as const;
 

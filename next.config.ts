@@ -13,6 +13,7 @@ const nextConfig: NextConfig = {
         { source: "/", has: site, destination: "/web" },
         { source: "/", has: recap, destination: "/2026/index.html" },
         { source: "/2026", destination: "/2026/index.html" },
+        { source: "/gracias", destination: "/gracias/index.html" },
       ], afterFiles: [], fallback: [] };
   },
   async redirects() {

@@ -2,7 +2,7 @@ import { supabase } from "@/lib/supabase";
 import type { Tables } from "@/types/database";
 
 export type TvControl = Tables<"tv_control">;
-export type TvView = "auto" | "next" | "class" | "list" | "progress" | "rain" | "ad";
+export type TvView = "auto" | "next" | "class" | "list" | "progress" | "rain" | "ad" | "thanks";
 
 export async function getTvControl() {
   const { data, error } = await supabase.from("tv_control").select("*").eq("id", 1).single();

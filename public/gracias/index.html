@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Gracias por este 2026 | CAAMP</title>
+<meta name="description" content="Un mensaje del equipo de CAAMP para ti."><meta name="robots" content="noindex"><meta name="theme-color" content="#00210e"><link rel="icon" href="/2026/logo.png">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/2026/b.woff2"><link rel="preload" as="font" type="font/woff2" crossorigin href="/2026/d.woff2">
+<style>
+@font-face{font-family:H;font-weight:900;src:url(/2026/b.woff2) format("woff2")}
+@font-face{font-family:H;font-weight:600;src:url(/2026/d.woff2) format("woff2")}
+:root{color-scheme:dark;--out:cubic-bezier(.16,1,.3,1);--pop:cubic-bezier(.3,1.5,.5,1);--pad:max(24px,calc(50vw - 230px))}
+*{box-sizing:border-box;min-width:0;margin:0}
+html,body{height:100%;overscroll-behavior:none}
+body{background:#00210e;color:#fff;font:600 19px/1.35 H,"Helvetica Neue",sans-serif;-webkit-tap-highlight-color:transparent}
+#bg,#crowd{position:fixed;inset:0;width:100%;height:100%}#crowd{pointer-events:none;transition:opacity .8s}
+button,input,textarea{font:inherit;color:inherit;border:0;background:none;padding:0}button{cursor:pointer}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+[hidden]{display:none!important}
+h1,h2{font-weight:900;line-height:1;letter-spacing:-.03em;text-wrap:balance}
+main>section{position:relative;min-height:100dvh;padding:calc(28px + env(safe-area-inset-top)) var(--pad) calc(28px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
+.logo{width:76px;display:block}
+.in>*{animation:f .9s var(--out) both;animation-delay:calc(var(--i,0)*90ms)}
+.in>*:nth-child(2){--i:1}.in>*:nth-child(3){--i:2}.in>*:nth-child(4){--i:3}.in>*:nth-child(5){--i:4}
+@keyframes f{from{opacity:0;transform:translateY(28px)}}
+.go{height:62px;border-radius:31px;background:#fff;color:#000;width:100%;font-size:20px;transition:transform .3s var(--out),opacity .3s}.go:active{transform:scale(.96)}.go:disabled{opacity:.45}
+.foot{margin-top:auto!important;display:grid;gap:18px}
+.foot h1{font-size:clamp(38px,11.4vw,56px)}
+/* Video */
+#watch{padding:0;background:#000;height:100dvh;min-height:0}
+#watch video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#soon{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:22px;text-align:center;padding:40px}
+#soon i{width:min(46vw,200px);aspect-ratio:9/16;border-radius:24px;border:3px solid #ffffff80;display:grid;place-items:center}
+#soon i::after{content:"";border-left:34px solid #fff;border-block:22px solid transparent;margin-left:10px}
+#skip{position:absolute;right:20px;bottom:calc(22px + env(safe-area-inset-bottom));padding:14px 22px;border-radius:30px;background:#000000a6}
+#bar{position:absolute;left:20px;right:20px;top:calc(14px + env(safe-area-inset-top));height:4px;border-radius:2px;background:#ffffff4d;overflow:hidden}#bar i{display:block;height:100%;background:#fff;transform-origin:0 0;transform:scaleX(0)}
+/* Mensaje */
+#write{gap:22px}#write h2{font-size:clamp(38px,11vw,54px);margin-top:14px}
+form{display:grid;gap:14px}
+label{display:grid;gap:8px}label span{display:flex;justify-content:space-between}
+input,textarea{width:100%;background:#00000047;border-radius:20px;padding:17px 20px;font-size:20px;line-height:1.35;resize:none;display:block}
+input::placeholder,textarea::placeholder{color:#ffffffb3}
+.bub{display:flex;align-items:flex-end;gap:12px}
+.ini{flex:none;width:66px;height:66px;border-radius:50%;background:#fff;color:#00210e;display:grid;place-items:center;font-weight:900;font-size:33px;line-height:1}
+.ini b{font-weight:inherit;animation:ini .55s var(--pop) both}@keyframes ini{from{transform:scale(0) rotate(-40deg)}}
+.say{background:#fff;color:#00210e;border-radius:26px 26px 26px 8px;padding:14px 20px 16px;font-size:20px;line-height:1.25;overflow-wrap:anywhere;transition:all .3s}
+.say small{display:block;font-size:16px;color:#3f5a49}
+.say.empty p{color:#4d6656}
+.note{font-size:16px}
+.bub.fly{animation:fly .95s cubic-bezier(.6,0,.8,.3) both}@keyframes fly{30%{transform:translateY(14px) scale(.97)}to{transform:translateY(-95vh) scale(.3)}}
+#err{background:#fff;color:#8c0018;border-radius:16px;padding:12px 18px}
+#test{position:fixed;z-index:9;top:calc(26px + env(safe-area-inset-top));right:16px;background:#ffdf3d;color:#000;border-radius:20px;padding:5px 14px;font-size:16px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<canvas id="bg" aria-hidden="true"></canvas><canvas id="crowd" role="img" aria-label="Más de tres mil puntos, cada uno con la inicial de una persona de CAAMP, forman la palabra gracias"></canvas>
+<p id="test" hidden>Prueba</p>
+<main>
+<section id="hi" hidden><img class="logo" id="hl" src="/2026/logo.png" alt="CAAMP"><div class="foot" id="hifoot" hidden><h1>Por entrenar con nosotros este 2026.</h1><p>Cada punto es una persona de CAAMP. Son más de 3,000, y una eres tú.</p><button class="go" id="play">Ver el video</button></div></section>
+<section id="watch" hidden><video id="v" playsinline preload="metadata"></video><div id="soon" hidden><i></i><p>Aquí va el video de ustedes.<br>Se sube en CAAMP OS, en Mensajes.</p></div><div id="bar"><i></i></div><button id="skip">Seguir</button></section>
+<section id="write" hidden><img class="logo" src="/2026/logo.png" alt="CAAMP"><h2 tabindex="-1">Ahora te toca a ti.</h2>
+<form novalidate><label>Tu nombre<input id="n" maxlength="24" autocomplete="given-name" autocapitalize="words" enterkeyhint="next"></label>
+<label><span>Tu mensaje<span id="left">140</span></span><textarea id="m" rows="3" maxlength="140" placeholder="Lo que te llevas de este año, o unas palabras para tu coach"></textarea></label>
+<div class="bub" id="bub" aria-hidden="true"><div class="ini" id="ini"></div><div class="say empty"><small id="pn">Tu nombre</small><p id="pm">Así se va a ver tu mensaje</p></div></div>
+<p id="err" role="alert" hidden></p><button class="go" id="send">Enviar a la tele</button><p class="note">Tu nombre y tu mensaje pueden salir en la tele de CAAMP. El equipo los revisa antes.</p></form></section>
+<section id="done" hidden><img class="logo" src="/2026/logo.png" alt="CAAMP"><div class="foot" id="dfoot"><h1 id="dt" tabindex="-1"></h1><p id="dp">Tu mensaje ya nos llegó. En cuanto lo revisemos, búscalo en la tele del estudio.</p><button class="go" id="again">Escribir otro</button></div></section>
+<section id="shut" hidden><img class="logo" src="/2026/logo.png" alt="CAAMP"><div class="foot"><h1 id="st"></h1><p id="sp"></p></div></section>
+</main>
+<script>
+{
+const SUPA='https://pfdzieimosggmzmwikpj.supabase.co',KEY='sb_publishable_aDhVtFxdRCCBgU-NEYozhw_JUrjmYlT';
+/* Cuántas personas hay con cada inicial. Aquí no va ningún nombre. */
+const PEOPLE='A520B57C181D177E141F123G78H19I118J177K113L166M412N72O18P156Q1R117S137T14U1V105W2X36Y47Z14';
+const $=q=>document.querySelector(q),shot=false,test=new URLSearchParams(location.search).has('prueba'),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+$('#test').hidden=!test;if(test)$('#dp').textContent='Esto es una prueba: el mensaje no se guardó.';
+/* ---------- Fondo: gradiente líquido ---------- */
+const P={verde:['#00210e','#00c853','#007a45','#8dff4a'],coral:['#3a0020','#ff3d6e','#ff7a1a','#8f0f6a'],mar:['#02104a','#0062ff','#00c853','#00b8d4'],
+amanecer:['#2a0f6b','#ff6a3d','#ff2f7d','#ffa030'],manana:['#00317a','#0091ff','#00b38a','#ff8a3d'],tarde:['#4a0a34','#ff5a1f','#d4145a','#ff9a2b'],noche:['#0a0538','#4a2bff','#9a1dff','#ff2f9e'],
+lima:['#04301a','#00c853','#0a8f55','#b8f03a'],duo:['#1d0048','#6a1bff','#00c853','#ff3d9a'],mes:['#3b0048','#ff2f9e','#ff6a1a','#6a1bff']};
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
+let goal=P.verde.map(rgb),now=goal.map(c=>[...c]),kick=0,T=7,gl,U;
+const mood=(n,t)=>{goal=P[n].map(rgb);kick=1;if(still){now=goal.map(c=>[...c]);T=t??7;paintBg()}};
+const bg=$('#bg');
+try{gl=bg.getContext('webgl',{antialias:false,preserveDrawingBuffer:shot});
+const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(o);return o},pr=gl.createProgram();
+gl.attachShader(pr,sh(gl.VERTEX_SHADER,'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'));
+gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,`precision highp float;uniform vec2 r;uniform float t;uniform vec3 c[4];
+void main(){vec2 p=(gl_FragCoord.xy-.5*r)/max(r.x,r.y)*2.6;
+for(int i=1;i<5;i++){float k=float(i);p+=.62/k*sin(k*1.35*p.yx+t*vec2(.31,.23)+vec2(k*1.7,k*.9));}
+float a=.5+.5*sin(p.x*1.5+t*.21),b=.5+.5*sin(p.y*1.7-p.x*.6+1.3),d=.5+.5*sin(p.x+p.y*1.2-t*.17);
+vec3 q=mix(mix(c[0],c[1],smoothstep(.1,.9,a)),mix(c[2],c[3],b*b),smoothstep(.2,.95,d));
+/* tope de luz para que las letras blancas siempre se lean */
+float l=dot(pow(q,vec3(2.2)),vec3(.2126,.7152,.0722));q*=pow(min(1.,.285/l),.4545);
+q+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/160.;gl_FragColor=vec4(q,1.);}`));
+gl.linkProgram(pr);gl.useProgram(pr);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);const A=gl.getAttribLocation(pr,'a');gl.enableVertexAttribArray(A);gl.vertexAttribPointer(A,2,gl.FLOAT,false,0,0);
+U={r:gl.getUniformLocation(pr,'r'),t:gl.getUniformLocation(pr,'t'),c:gl.getUniformLocation(pr,'c')}}catch(e){gl=null;console.warn(e)}
+const paintBg=()=>{if(!gl){bg.style.background=`linear-gradient(150deg,${now.slice(0,3).map(c=>`rgb(${c.map(v=>v*190|0)})`)})`;return}const k=shot?1:.5,w=Math.ceil(innerWidth*k),h=Math.ceil(innerHeight*k);if(bg.width!==w||bg.height!==h){bg.width=w;bg.height=h;gl.viewport(0,0,w,h)}gl.uniform2f(U.r,w,h);gl.uniform1f(U.t,T);gl.uniform3fv(U.c,now.flat());gl.drawArrays(gl.TRIANGLES,0,3)};
+
+
+/* ---------- La gente ---------- */
+const cv=$('#crowd'),cx=cv.getContext('2d'),sprites={};
+let pts=[],W=0,V=0,K=1,R=2,cam=null,me=-1,meL='';
+const letters=(()=>{const o=[];PEOPLE.replace(/([A-Z])(\d+)/g,(_,l,n)=>{for(let i=0;i<n;i++)o.push(l)});let s=7;const r=()=>(s=s*16807%2147483647)/2147483647;for(let i=o.length-1;i>0;i--){const j=r()*(i+1)|0;[o[i],o[j]]=[o[j],o[i]]}return o})();
+const sprite=(l,mine)=>{const k=l+(mine?1:0);if(sprites[k])return sprites[k];const c=document.createElement('canvas');c.width=c.height=160;const x=c.getContext('2d');x.fillStyle=mine?'#b6ff5c':'#fff';x.beginPath();x.arc(80,80,79,0,7);x.fill();x.fillStyle='#00210e';x.font='900 84px H';x.textAlign='center';x.textBaseline='alphabetic';const m=x.measureText(l);x.fillText(l,80,80+(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2);return sprites[k]=c};
+/* Acomoda a todos dentro de la palabra */
+const layout=()=>{const nw=innerWidth,nv=innerHeight;if(nw===W&&Math.abs(nv-V)<160&&pts.length)return;W=nw;V=nv;K=Math.min(2,devicePixelRatio||1);cv.width=W*K;cv.height=V*K;cv.style.height=V+'px';
+const N=letters.length,bw=Math.min(W-48,460),top=Math.max(120,V*.13),bh=Math.max(170,Math.min(V*.44,bw*1.05)),g=document.createElement('canvas');g.width=bw;g.height=bh;const q=g.getContext('2d',{willReadFrequently:true});q.font='900 100px H';
+['GRA','CIAS'].forEach((t,i)=>{const m=q.measureText(t),l=m.actualBoundingBoxLeft,tw=l+m.actualBoundingBoxRight,h=bh*.485,a=m.actualBoundingBoxAscent,d=m.actualBoundingBoxDescent;q.save();q.translate(0,i*bh*.515);q.scale(bw/tw,h/(a+d));q.fillText(t,l,a);q.restore()});
+const px=q.getImageData(0,0,g.width,g.height).data,on=(a,b)=>px[((b|0)*g.width+(a|0))*4+3]>120;
+const grid=s=>{const o=[];for(let b=s/2,r=0;b<bh;b+=s*.87,r++)for(let a=r%2?s:s/2;a<bw;a+=s)if(on(a,b))o.push([a,b]);return o};
+let lo=.8,hi=30;for(let i=0;i<22;i++){const s=(lo+hi)/2;grid(s).length>=N?lo=s:hi=s}let p=grid(lo);const extra=p.length-N;if(extra>0){const e=p.length/extra;p=p.filter((_,i)=>Math.floor((i+1)/e)===Math.floor(i/e)).slice(0,N)}
+R=lo*.45;pts=p.map(([a,b],i)=>[a+(W-bw)/2,b+top,letters[i],i*2.399]);
+const near=(X,Y)=>pts.reduce((b,q,i)=>{const d=(q[0]-X)**2+(q[1]-Y)**2;return d<b[1]?[i,d]:b},[0,1e9])[0];layout.start=near(W/2,top+bh*.3);layout.mine=near(W/2-bw*.135,top+bh*.74)};
+const zoomFull=()=>30/R;
+/* La cámara empieza cerca de una persona y se aleja hasta que se lee la palabra */
+const fly=(i,ms,hold,done)=>{const s=performance.now();cam={i,s,ms,hold,done}};
+const drawCrowd=n=>{cx.setTransform(1,0,0,1,0,0);cx.clearRect(0,0,cv.width,cv.height);if(!cam)return;
+let u=still?1:Math.min(1,Math.max(0,(n-cam.s-cam.hold)/cam.ms));u=u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;
+const [fx,fy]=pts[cam.i],z=Math.exp(Math.log(zoomFull())*(1-u)),q=(z-1)/(zoomFull()-1||1),ox=W/2+(fx-W/2)*(1-q)-0,sx=fx+(W/2-fx)*q,sy=fy+(V*.44-fy)*q;
+const t=n/1000,r=R*z,x=(p,i)=>sx+(p[0]-fx)*z+(still?0:Math.cos(t*.9+p[3])*r*.09),y=(p,i)=>sy+(p[1]-fy)*z+(still?0:Math.sin(t*1.1+p[3]*1.7)*r*.09);
+cx.setTransform(K,0,0,K,0,0);const e=still?1:Math.min(1,(n-cam.s)/700);cx.globalAlpha=e;
+if(r>4.5){for(let i=0;i<pts.length;i++){const p=pts[i],X=x(p),Y=y(p);if(i===me||X<-r||X>W+r||Y<-r||Y>V+r)continue;cx.drawImage(sprite(p[2]),X-r,Y-r,r*2,r*2)}}
+else{cx.fillStyle='#fff';cx.beginPath();for(let i=0;i<pts.length;i++){if(i===me)continue;const p=pts[i],X=x(p),Y=y(p);cx.moveTo(X+r,Y);cx.arc(X,Y,r,0,7)}cx.fill()}
+if(me>=0){const p=pts[me],m=Math.max(r,17+(still?0:Math.sin(t*3)*1.6));cx.drawImage(sprite(meL,1),x(p)-m,y(p)-m,m*2,m*2)}
+cx.globalAlpha=1;if(u>=.86&&cam.done){const d=cam.done;cam.done=null;d()}};
+/* ---------- Pasos ---------- */
+const go=(id,color)=>{document.querySelectorAll('main>section').forEach(s=>s.hidden=s.id!==id);mood(color);scrollTo(0,0);cv.style.opacity=id==='hi'||id==='done'?1:0;const s=$('#'+id);s.classList.remove('in');void s.offsetWidth;if(id!=='watch')s.classList.add('in')};
+const enter=e=>{e.hidden=false;e.classList.add('in')};
+let page={open:false,video:null};
+const rpc=async(fn,body)=>{const r=await fetch(`${SUPA}/rest/v1/rpc/${fn}`,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(body||{}),signal:AbortSignal.timeout?.(15000)});if(!r.ok)throw Error(r.status);return r.json()};
+const start=()=>{go('hi','verde');layout();me=-1;$('#hifoot').hidden=$('#hl').hidden=true;$('#play').textContent=page.video||test?'Ver el video':'Escribir un mensaje';if(page.video)$('#v').src=page.video;fly(layout.start,3600,900,()=>{$('#hl').hidden=false;enter($('#hifoot'))})};
+const v=$('#v');
+const write=()=>{v.pause();go('write','coral');$('#write h2').focus({preventScroll:true})};
+$('#play').onclick=()=>{if(!page.video&&!test)return write();go('watch','noche');$('#soon').hidden=!!page.video;$('#bar').hidden=!page.video;if(page.video){v.currentTime=0;v.play().catch(()=>{v.controls=true})}};
+v.onended=write;v.onerror=()=>{if(page.video&&!$('#watch').hidden)write()};v.onclick=()=>{if(!v.controls)v.paused?v.play():v.pause()};
+v.ontimeupdate=()=>{$('#bar i').style.transform=`scaleX(${v.currentTime/v.duration||0})`};$('#skip').onclick=write;
+const first=s=>[...s.trim()][0]?.toLocaleUpperCase('es')||'';
+let shown=null;
+const preview=()=>{const n=$('#n').value.trim(),m=$('#m').value.trim(),l=first(n);if(l!==shown){shown=l;$('#ini').innerHTML='';if(l){const b=document.createElement('b');b.textContent=l;$('#ini').append(b)}}$('#pn').textContent=n||'Tu nombre';$('#pm').textContent=m||'Así se va a ver tu mensaje';$('.say').classList.toggle('empty',!m);$('#left').textContent=140-$('#m').value.length};
+$('#n').oninput=$('#m').oninput=()=>{preview();err('')};
+$('#n').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('#m').focus()}};
+const err=t=>{$('#err').textContent=t;$('#err').hidden=!t};
+$('form').onsubmit=async e=>{e.preventDefault();const n=$('#n').value.trim(),m=$('#m').value.trim();if(!n){err('Escribe tu nombre.');return $('#n').focus()}if(!m){err('Escribe tu mensaje.');return $('#m').focus()}
+const b=$('#send');b.disabled=true;b.textContent='Enviando';let r='error';try{r=test?'ok':await rpc('send_thanks',{p_name:n,p_message:m})}catch(x){console.error(x)}
+b.disabled=false;b.textContent='Enviar a la tele';
+if(r!=='ok')return err(r==='closed'?'Ya no estamos recibiendo mensajes. Gracias por escribir.':r==='busy'?'Están llegando muchos mensajes. Intenta en un minuto.':r==='invalid'?'Tu nombre o tu mensaje es muy largo. Acórtalo un poco.':'No se pudo enviar. Revisa tu internet e intenta otra vez.');
+document.activeElement?.blur();$('#bub').classList.add('fly');setTimeout(()=>{$('#bub').classList.remove('fly');$('#m').value='';preview();$('#dt').textContent=`Ya eres parte, ${n}.`;$('#dfoot').hidden=true;go('done','lima');layout();me=layout.mine;meL=first(n);fly(me,3400,1100,()=>{enter($('#dfoot'));$('#dt').focus({preventScroll:true})})},still?0:900)};
+$('#again').onclick=write;
+let last=0;const frame=n=>{const dt=Math.min(.05,(n-last)/1000);last=n;T+=dt*(1+kick*4);kick*=.96;goal.forEach((c,i)=>c.forEach((g,j)=>now[i][j]+=(g-now[i][j])*Math.min(1,dt*3)));if($('#watch').hidden){paintBg();if(cv.style.opacity!=='0')drawCrowd(n)}requestAnimationFrame(frame)};
+addEventListener('resize',()=>{layout();if(still){paintBg();drawCrowd(performance.now())}});
+Promise.all([document.fonts.load('900 40px H'),rpc('thanks_page').then(p=>{page=p||page},e=>{console.error(e);page.failed=true})]).then(()=>{
+if(page.open||test)start();else{go('shut','verde');$('#st').textContent=page.failed?'No pudimos abrir la página.':'Nos vemos en el estudio.';$('#sp').textContent=page.failed?'Revisa tu internet y vuelve a intentar.':'Por ahora no estamos recibiendo mensajes.'}
+preview();requestAnimationFrame(n=>{last=n;frame(n)})});
+}
+</script></body></html>
