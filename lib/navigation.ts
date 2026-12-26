@@ -1,4 +1,5 @@
 import {
+  Cake,
   CalendarDays,
   Dumbbell,
   Globe,
@@ -26,6 +27,7 @@ export const mainNavItems: NavItem[] = [
   { title: "Coaches", href: "/coaches", icon: Users },
   { title: "Clases", href: "/classes", icon: Dumbbell },
   { title: "Anuncios", href: "/media", icon: ImageIcon },
+  { title: "Cumpleaños", href: "/cumples", icon: Cake },
   { title: "TV", href: "/tv", icon: Tv },
   { title: "Mensajes", href: "/mensajes", icon: MessageCircle },
   { title: "Sitio web", href: "/sitio", icon: Globe },

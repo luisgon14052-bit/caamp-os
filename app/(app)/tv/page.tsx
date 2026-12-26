@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CalendarClock, ExternalLink, Hourglass, ImageIcon, ListOrdered, MessageCircle, Pin, SkipForward, Sparkles } from "lucide-react";
+import { Cake, CalendarClock, ExternalLink, Hourglass, ImageIcon, ListOrdered, MessageCircle, Pin, SkipForward, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 
 import { PageTitle, primaryClass, secondaryClass } from "@/components/ui/modal";
 import { toISODate } from "@/lib/dates";
 import { TV_URL } from "@/lib/navigation";
-import { getMedia, type Media } from "@/lib/services/media";
+import { getMedia, isBirthday, type Media } from "@/lib/services/media";
 import { getTvControl, sendToTv, type TvControl, type TvView } from "@/lib/services/tvControl";
 
 const VIEWS = [
@@ -126,8 +126,8 @@ export default function TvPage() {
                   onClick={() => send("ad", item.name, item.id)}
                   className={optionClass(Boolean(control?.hold && control.media_id === item.id))}
                 >
-                  <ImageIcon size={20} className="shrink-0 text-zinc-400" />
-                  <span className="min-w-0 truncate">{item.name}</span>
+                  {isBirthday(item) ? <Cake size={20} className="shrink-0 text-zinc-400" /> : <ImageIcon size={20} className="shrink-0 text-zinc-400" />}
+                  <span className="min-w-0 truncate">{isBirthday(item) ? `Cumpleaños de ${item.name}` : item.name}</span>
                 </button>
               ))}
             </div>

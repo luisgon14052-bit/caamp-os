@@ -22,6 +22,14 @@ export async function updateMedia(id: string, updates: TablesUpdate<"media">) {
   if (error) throw error;
 }
 
+/** Un cumpleaños es un anuncio de un solo día que la TV dibuja sola: no lleva archivo, solo el nombre. */
+const BIRTHDAY = "cumple:";
+export const isBirthday = (media: Media) => Boolean(media.url?.startsWith(BIRTHDAY));
+
+export async function createBirthday(name: string, day: string) {
+  await createMedia({ name, url: BIRTHDAY + name, type: "image", active: true, starts_on: day, ends_on: day, seconds: 20 });
+}
+
 export async function deleteMedia(media: Media) {
   const { error } = await supabase.from("media").delete().eq("id", media.id);
   if (error) throw error;

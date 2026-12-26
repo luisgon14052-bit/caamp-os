@@ -6,7 +6,7 @@ import { toast } from "sonner";
 
 import { Field, Modal, PageTitle, inputClass, primaryClass, secondaryClass } from "@/components/ui/modal";
 import { toISODate } from "@/lib/dates";
-import { createMedia, deleteMedia, getMedia, updateMedia, type Media } from "@/lib/services/media";
+import { createMedia, deleteMedia, getMedia, isBirthday, updateMedia, type Media } from "@/lib/services/media";
 import { uploadMedia } from "@/lib/services/mediaStorage";
 
 const ACCEPT = "image/jpeg,image/png,image/webp,video/mp4,video/webm";
@@ -26,7 +26,7 @@ export default function MediaPage() {
 
   const load = useCallback(async () => {
     try {
-      setMedia(await getMedia());
+      setMedia((await getMedia()).filter((item) => !isBirthday(item)));
     } catch (error) {
       console.error(error);
       toast.error("No se pudieron cargar los anuncios.");
